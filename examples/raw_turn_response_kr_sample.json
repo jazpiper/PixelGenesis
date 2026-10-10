@@ -1,0 +1,54 @@
+{
+  "narration": "양팔을 치켜들자 6만 관중의 천둥 같은 함성과 박수가 상암벌을 뒤흔듭니다! 음파 진동에 사이보그 아주리의 레이더가 과부하를 일으키며 수비벽이 무너지고, 튕겨 나온 공이 당신의 오른발 앞에 정확히 떨어집니다.",
+  "statDeltas": [
+    {
+      "id": "morale",
+      "delta": 10,
+      "reason": "전 관중의 함성이 공명하여 사기 충천 (+10 사기)"
+    },
+    {
+      "id": "shout_gauge",
+      "delta": 20,
+      "reason": "대~한~민~국 5연타 박수로 게이지 풀차지 (+20 함성)"
+    },
+    {
+      "id": "stamina",
+      "delta": -5,
+      "reason": "격렬한 관중 호응 유도로 숨이 참 (-5 지구력)"
+    }
+  ],
+  "status": "IN_PROGRESS",
+  "sprite": {
+    "name": "음파 함성 충격파",
+    "palette": {
+      ".": "TRANSPARENT",
+      "A": "#110b1a",
+      "B": "#ff3838",
+      "C": "#ffffff",
+      "D": "#ffcc00"
+    },
+    "matrix": [
+      "......AAAA......",
+      "....AADDDDAA....",
+      "...ADDCCCCDDA...",
+      "..ADDCAAAACDDA..",
+      ".ADDCAABBAACDDA.",
+      ".ADCAABBBBAACDA.",
+      "ADCAABCCCCBAACDA",
+      "ADCAABCCCCBAACDA",
+      ".ADCAABBBBAACDA.",
+      ".ADDCAABBAACDDA.",
+      "..ADDCAAAACDDA..",
+      "...ADDCCCCDDA...",
+      "....AADDDDAA....",
+      "......AAAA......",
+      "................",
+      "................"
+    ]
+  },
+  "nextActions": [
+    "흘러나온 공을 지체 없이 빨랫줄 논스톱 발리슛으로 연결한다",
+    "골키퍼를 속이는 환상적인 헛다리 페인트로 제친 뒤 밀어 넣는다",
+    "쇄도하는 동료 공격수에게 절묘한 노룩 스루패스를 찔러준다"
+  ]
+}

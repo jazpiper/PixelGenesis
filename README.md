@@ -10,14 +10,16 @@ By eliminating cloud API dependencies and latency, PixelGenesis delivers unbound
 
 ## Key Features
 
-1. **Dynamic World Genesis**
-   - No hardcoded classes, stats, or fantasy tropes. Enter any concept: *"2002 World Domination by Red Devils"*, *"Steampunk Victorian Clockmaker"*, *"Princess Maker"*, or *"Monster Hunter Low-Rank Quest"*.
-   - Gemma 4 E2B analyzes the concept and dynamically establishes 3~4 bespoke stats, win/loss rules, and an opening narrative dilemma.
+1. **Dynamic World Genesis & Native Multilingual Support**
+   - Powered by Google Gemma 4 E2B's native 256K tokenizer and PLE architecture supporting 140+ languages.
+   - **Dynamic Language Mirroring:** Seamless dual-support for Korean and English. Korean concepts yield Korean lore, stats, and actions; English concepts yield English.
+   - Enter any concept: *"2002년 붉은악마 은하 축구 제패"*, *"조선 퓨전 마도 암행어사"*, or *"Monster Hunter Low-Rank Quest"*.
+   - Gemma 4 E2B dynamically establishes 3~4 bespoke stats, win/loss rules, and an opening narrative dilemma.
 
 2. **Single-Turn Unified JSON Inference**
    - To preserve mobile battery, prevent thermal throttling, and eliminate multi-call token latency, each turn triggers **exactly one** model inference pass.
    - The response delivers:
-     - Dynamic Story Narration (50~80 words)
+     - Dynamic Story Narration (50~80 words in player's language)
      - Stat Deltas (with reasons & trigger checks)
      - 16x16 Pixel Art Sprite (dynamic 4~8 color hex palette + 16x16 dot matrix)
      - Suggested Action Chips (3 context-aware choices + open text input)
@@ -42,10 +44,14 @@ PixelGenesis/
 │   ├── SPEC.md                    # Technical Architecture & Android Specification
 │   └── PROMPTS_AND_SCHEMAS.md     # Prompt engineering, JSON schemas, & token budgeting
 ├── examples/
-│   ├── raw_genesis_response_sample.json  # Raw GenesisResponse fixture from Gemma 4 E2B
-│   ├── raw_turn_response_sample.json     # Raw TurnResponse fixture from Gemma 4 E2B
-│   ├── genesis_red_devils_2002.json      # Composite session archive (Red Devils scenario)
-│   └── genesis_monster_hunter.json       # Composite session archive (Monster Hunter scenario)
+│   ├── raw_genesis_response_sample.json     # Raw GenesisResponse fixture (EN)
+│   ├── raw_genesis_response_kr_sample.json  # Raw GenesisResponse fixture (KR)
+│   ├── raw_turn_response_sample.json        # Raw TurnResponse fixture (EN)
+│   ├── raw_turn_response_kr_sample.json     # Raw TurnResponse fixture (KR)
+│   ├── genesis_red_devils_2002_kr.json      # Composite session archive (2002 붉은악마 KR)
+│   ├── genesis_joseon_cyber_exorcist.json   # Composite session archive (조선 퓨전 판타지 KR)
+│   ├── genesis_red_devils_2002.json         # Composite session archive (Red Devils EN)
+│   └── genesis_monster_hunter.json          # Composite session archive (Monster Hunter EN)
 └── scripts/
     └── validate_spec.py           # Automated schema, matrix, parser & shader test suite
 ```

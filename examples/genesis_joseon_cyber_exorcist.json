@@ -1,0 +1,138 @@
+{
+  "genesis": {
+    "worldTitle": "마도 조선: 암행어사 영혼기령기",
+    "theme": "조선 퓨전 판타지 / 마도 사이버펑크 퇴마",
+    "objective": "한양 도성을 오염시키는 사악한 요괴 흑선단을 마도 마패의 영혼력으로 정벌하고 백성을 구원하라.",
+    "failCondition": "영혼 동조율이 0에 도달하여 마패가 깨지거나, 관아 의심도가 100에 도달해 역모죄로 투옥될 때.",
+    "stats": [
+      {
+        "id": "sync_rate",
+        "name": "영혼 동조율",
+        "value": 80,
+        "min": 0,
+        "max": 100,
+        "dangerThreshold": 15
+      },
+      {
+        "id": "mapae_energy",
+        "name": "마패 마도력",
+        "value": 70,
+        "min": 0,
+        "max": 100,
+        "dangerThreshold": 10
+      },
+      {
+        "id": "suspicion",
+        "name": "관아 의심도",
+        "value": 20,
+        "min": 0,
+        "max": 100,
+        "dangerThreshold": 85
+      },
+      {
+        "id": "vitality",
+        "name": "선비 기력",
+        "value": 75,
+        "min": 0,
+        "max": 100,
+        "dangerThreshold": 15
+      }
+    ],
+    "hero": {
+      "name": "이단 암행어사 박문수",
+      "title": "영혼 마도사",
+      "perk": "어사출두: 마패 개방 시 요괴의 사악한 주술을 무효화하고 기력을 10 회복한다."
+    },
+    "prologue": "갑진년 밤, 달빛이 핏빛으로 물든 한양 성곽 아래. 부패한 수령이 요괴와 결탁해 백성들의 생기를 빼앗는다는 밀보가 당도했습니다. 낡은 삿갓 아래 푸른 도깨비불을 머금은 마도 마패가 차갑게 진동합니다.",
+    "openingActions": [
+      "삿갓을 깊게 눌러쓰고 기와지붕 위를 뛰어넘어 관아 밀실로 잠입한다",
+      "허리춤의 마도 마패에 영혼력을 주입하여 청룡의 환영을 준비한다",
+      "주막에 들러 봇짐장수로 위장하고 주모에게 관아의 비밀 통로를 묻는다"
+    ],
+    "initialSprite": {
+      "name": "마도 마패 부적",
+      "palette": {
+        ".": "TRANSPARENT",
+        "A": "#11141a",
+        "B": "#1e4d6b",
+        "C": "#00e5ff",
+        "D": "#d4af37",
+        "E": "#ffffff"
+      },
+      "matrix": [
+        "......AAAA......",
+        "....AADDDDAA....",
+        "...ADDDDDCCDA...",
+        "..ADDDDEECCCDA..",
+        ".ADDDEECCEECCDA.",
+        ".ADDDEECCEECCDA.",
+        "ADDDEEEEEEEECCDA",
+        "ADDDEEEEEEEECCDA",
+        "ADDDCCEEEECCCDDA",
+        "ADDDCCEEEECCCDDA",
+        ".ADDDCCCCCCCDDA.",
+        ".ADDDDDCCCDDDDA.",
+        "..ADDDDDDDDDDA..",
+        "...ADDDDDDDDA...",
+        "....AADDDDAA....",
+        "......AAAA......"
+      ]
+    }
+  },
+  "turn1": {
+    "playerAction": "허리춤의 마도 마패에 영혼력을 주입하여 청룡의 환영을 준비한다",
+    "narration": "마패의 놋쇠 표면에서 푸른 영혼광이 치솟으며 세 마리의 영마가 허공에 형상화됩니다! 관아 담장을 지키던 귀면 요괴들이 신성한 영압에 비명을 지르며 뒤로 물러서고, 굳게 닫혔던 동헌 정문이 굉음과 함께 열립니다.",
+    "statDeltas": [
+      {
+        "id": "sync_rate",
+        "delta": -10,
+        "reason": "청룡 영혼 소환으로 영혼 동조력 소모 (-10 동조율)"
+      },
+      {
+        "id": "mapae_energy",
+        "delta": 15,
+        "reason": "도성 지맥의 영기 흡수로 마도력 충전 (+15 마도력)"
+      },
+      {
+        "id": "suspicion",
+        "delta": 10,
+        "reason": "푸른 섬광을 목격한 포졸들이 경보를 울림 (+10 의심도)"
+      }
+    ],
+    "status": "IN_PROGRESS",
+    "sprite": {
+      "name": "청룡 영마의 안광",
+      "palette": {
+        ".": "TRANSPARENT",
+        "A": "#0a1017",
+        "B": "#0e3854",
+        "C": "#00a8cc",
+        "D": "#00e5ff",
+        "E": "#ffffff"
+      },
+      "matrix": [
+        "................",
+        ".....AA..AA.....",
+        "....ABB..BBA....",
+        "...ABCC..CCBA...",
+        "...ACDD..DDCA...",
+        "..ACDDDEEEDDCA..",
+        "..ACDDDEEEDDCA..",
+        ".ACDDDDDDDDDDCA.",
+        ".ACDDEEDDEEDDCA.",
+        ".ACDEEEDDEEECA..",
+        "..ACDDEEDDEDCA..",
+        "..ACDDDDDDDDCA..",
+        "...ACDDDDDDCA...",
+        "....ABCCCCBA....",
+        ".....AABBAA.....",
+        ".......AA......."
+      ]
+    },
+    "nextActions": [
+      "암행어사 출두를 외치며 마도 격문으로 요괴들을 일거에 제압한다",
+      "혼란을 틈타 동헌 지하 비밀 제단으로 단숨에 잠입한다",
+      "청룡의 영마를 타고 포위망을 뚫고 수령의 침전을 기습한다"
+    ]
+  }
+}

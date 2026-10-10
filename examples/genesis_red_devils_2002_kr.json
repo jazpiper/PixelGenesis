@@ -1,0 +1,193 @@
+{
+  "genesis": {
+    "worldTitle": "2002 붉은악마: 운명의 연장전",
+    "theme": "스포츠 판타지 / 열혈 애국 에포크",
+    "objective": "2002년 월드컵 결승에서 외계 사이보그 군단을 붉은 함성과 투혼으로 꺾고 은하 챔피언에 등극하라.",
+    "failCondition": "붉은악마 사기가 0으로 떨어지거나, 심판 경고가 100에 도달하여 몰수패를 당할 때.",
+    "stats": [
+      {
+        "id": "morale",
+        "name": "붉은악마 사기",
+        "value": 85,
+        "min": 0,
+        "max": 100,
+        "dangerThreshold": 20
+      },
+      {
+        "id": "stamina",
+        "name": "불닭 지구력",
+        "value": 75,
+        "min": 0,
+        "max": 100,
+        "dangerThreshold": 15
+      },
+      {
+        "id": "shout_gauge",
+        "name": "함성 게이지",
+        "value": 60,
+        "min": 0,
+        "max": 100,
+        "dangerThreshold": 10
+      },
+      {
+        "id": "ref_caution",
+        "name": "심판 경고도",
+        "value": 15,
+        "min": 0,
+        "max": 100,
+        "dangerThreshold": 85
+      }
+    ],
+    "hero": {
+      "name": "캡틴 지성",
+      "title": "산소탱크 엔진",
+      "perk": "무한 압박: 위기 상황에서 지치지 않고 불닭 지구력을 5 회복한다."
+    },
+    "prologue": "2002년 상암벌, 6만 붉은악마의 함성이 대지를 뒤흔듭니다. 사이보그 아주리 군단과의 운명을 가를 4강전 후반 추가시간, 붉은 섬광이 그라운드를 가르고 왼쪽 측면에서 황금빛 찬스가 열립니다.",
+    "openingActions": [
+      "폭발적인 스피드로 측면을 돌파하여 문전으로 크로스를 올린다",
+      "벤치로 달려가 불타는 매운 컵라면 국물을 들이켜고 스태미나를 폭발시킨다",
+      "양팔을 들어 6만 관중과 함께 천둥 같은 '대~한~민~국' 박수를 지휘한다"
+    ],
+    "initialSprite": {
+      "name": "붉은악마 도깨비 엠블럼",
+      "palette": {
+        ".": "TRANSPARENT",
+        "A": "#0c0b10",
+        "B": "#b81414",
+        "C": "#ff3838",
+        "D": "#ffd700",
+        "E": "#ffffff"
+      },
+      "matrix": [
+        "....A......A....",
+        "...ABA....ABA...",
+        "...ACCA..ACCA...",
+        "....ACCBCCA.....",
+        "...ACCCCCCCCA...",
+        "..ACCCCCCCCCA...",
+        "..ACCEACCAECA...",
+        "..ACCEACCAECA...",
+        "..ACCCCCCCCCA...",
+        "..ACCDDDDCCA....",
+        "...ACDCCCCDA....",
+        "....ACCCCA......",
+        ".....ACCA.......",
+        "....ABCCBA......",
+        "...ABCA.ACBA....",
+        "...AA.....AA...."
+      ]
+    }
+  },
+  "turn1": {
+    "playerAction": "양팔을 들어 6만 관중과 함께 천둥 같은 '대~한~민~국' 박수를 지휘한다",
+    "narration": "양팔을 치켜들자 6만 관중의 천둥 같은 함성과 박수가 상암벌을 뒤흔듭니다! 음파 진동에 사이보그 아주리의 레이더가 과부하를 일으키며 수비벽이 무너지고, 튕겨 나온 공이 당신의 오른발 앞에 정확히 떨어집니다.",
+    "statDeltas": [
+      {
+        "id": "morale",
+        "delta": 10,
+        "reason": "전 관중의 함성이 공명하여 사기 충천 (+10 사기)"
+      },
+      {
+        "id": "shout_gauge",
+        "delta": 20,
+        "reason": "대~한~민~국 5연타 박수로 게이지 풀차지 (+20 함성)"
+      },
+      {
+        "id": "stamina",
+        "delta": -5,
+        "reason": "격렬한 관중 호응 유도로 숨이 참 (-5 지구력)"
+      }
+    ],
+    "status": "IN_PROGRESS",
+    "sprite": {
+      "name": "음파 함성 충격파",
+      "palette": {
+        ".": "TRANSPARENT",
+        "A": "#110b1a",
+        "B": "#ff3838",
+        "C": "#ffffff",
+        "D": "#ffcc00"
+      },
+      "matrix": [
+        "......AAAA......",
+        "....AADDDDAA....",
+        "...ADDCCCCDDA...",
+        "..ADDCAAAACDDA..",
+        ".ADDCAABBAACDDA.",
+        ".ADCAABBBBAACDA.",
+        "ADCAABCCCCBAACDA",
+        "ADCAABCCCCBAACDA",
+        ".ADCAABBBBAACDA.",
+        ".ADDCAABBAACDDA.",
+        "..ADDCAAAACDDA..",
+        "...ADDCCCCDDA...",
+        "....AADDDDAA....",
+        "......AAAA......",
+        "................",
+        "................"
+      ]
+    },
+    "nextActions": [
+      "흘러나온 공을 지체 없이 빨랫줄 논스톱 발리슛으로 연결한다",
+      "골키퍼를 속이는 환상적인 헛다리 페인트로 제친 뒤 밀어 넣는다",
+      "쇄도하는 동료 공격수에게 절묘한 노룩 스루패스를 찔러준다"
+    ]
+  },
+  "turn2": {
+    "playerAction": "흘러나온 공을 지체 없이 빨랫줄 논스톱 발리슛으로 연결한다",
+    "narration": "오른발 갑판에 제대로 얹힌 공이 불꽃 궤적을 그리며 사이보그 골키퍼의 강철 글러브를 뚫고 골망을 찢어버립니다! 골든골! 붉은 폭죽이 밤하늘을 수놓으며 대한민국이 은하 결승에 진출합니다.",
+    "statDeltas": [
+      {
+        "id": "morale",
+        "delta": 15,
+        "reason": "환상적인 골든골 작렬로 사기 대폭발 (+15 사기)"
+      },
+      {
+        "id": "shout_gauge",
+        "delta": 20,
+        "reason": "경기장 전역 환호성 극대화 (+20 함성)"
+      },
+      {
+        "id": "stamina",
+        "delta": -10,
+        "reason": "전력 슈팅과 세레머니로 에너지 소모 (-10 지구력)"
+      }
+    ],
+    "status": "VICTORY",
+    "sprite": {
+      "name": "골든골 불꽃 슛",
+      "palette": {
+        ".": "TRANSPARENT",
+        "A": "#0c0b10",
+        "B": "#ff2200",
+        "C": "#ff8800",
+        "D": "#ffea00",
+        "E": "#ffffff"
+      },
+      "matrix": [
+        ".......AA.......",
+        "......ABBA......",
+        ".....ABBCCA.....",
+        "....ABCCCCCA....",
+        "...ABCCDDECCA...",
+        "..ABCCDEEEDCCA..",
+        ".ABCCDEEEEECCA..",
+        "ABCCDDEEEEECCA..",
+        "ABCCDDDEEEECCA..",
+        ".ABCCDDEEEEECCA.",
+        "..ABCCDDEEDCCA..",
+        "...ABCCDDEDCCA..",
+        "....ABCCCCCA....",
+        ".....ABBCCA.....",
+        "......ABBA......",
+        ".......AA......."
+      ]
+    },
+    "nextActions": [
+      "붉은악마 서포터즈 관중석으로 달려가 슬라이딩 세레머니를 펼친다",
+      "은하 결승전 상대인 외계 타이탄즈 감독에게 당당하게 승리의 악수를 청한다",
+      "승리의 매운 라면 파티를 열어 팀원들의 체력을 회복시킨다"
+    ]
+  }
+}

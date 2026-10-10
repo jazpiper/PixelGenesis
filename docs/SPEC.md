@@ -93,7 +93,7 @@ class MediaPipeLlmEngine(
     override suspend fun initialize() = withContext(Dispatchers.IO) {
         val options = LlmInference.LlmInferenceOptions.builder()
             .setModelPath(modelFile.absolutePath)
-            .setMaxTokens(384)                     // Unified turn JSON is capped at ~250 tokens
+            .setMaxTokens(512)                     // Accommodates Korean BPE expansion (~320-450 tokens) and English (~250 tokens)
             .setMaxTopK(40)                        // Balances creative variety and schema adherence
             .setTemperature(0.6f)                  // Lower temperature prevents JSON syntax breakage
             .setRandomSeed(42)
@@ -141,6 +141,7 @@ class LiteRtLlmEngine(
             options = LiteRt.ModelOptions(
                 preferredBackend = LiteRt.Backend.NPU_OR_GPU,
                 maxContextTokens = 2048,
+                maxOutputTokens = 512,
                 temperature = 0.6f,
                 topK = 40
             )
@@ -160,28 +161,57 @@ class LiteRtLlmEngine(
 ```
 
 ### 2.3 Context Window Budgeting & Rolling Buffer Strategy
-Gemma 4 E2B operates best within a 2048-token context window on mobile to avoid KV-cache bloat and thermal throttling.
+Gemma 4 E2B operates best within a 2,048-token context window on mobile to avoid KV-cache bloat and thermal throttling.
 
-```
-┌──────────────────────────────────────────────────────────────┐
-│ Context Window Allocation (Total: 2,048 Tokens)              │
-├──────────────────────────────┬───────────────────────────────┤
-│ System Prompt & Schema       │ ~120 tokens (Static)          │
-│ World Rules & Stat Contracts │ ~150 tokens (Immutable)       │
-│ Historical Context (Rolling) │ ~200 tokens (Last 2 turns)    │
-│ Milestone Memory Summary     │ ~80 tokens (Compressed Log)   │
-│ Latest Player Action         │ ~30 tokens                    │
-│ Output Generation Buffer     │ ~300 tokens (Reserved Max)    │
-│ Headroom / Safety Margin     │ ~1,168 tokens                 │
-└──────────────────────────────┴───────────────────────────────┘
-```
+#### Multilingual Token Budgeting & Gemma 4 PLE Tokenizer
+Gemma 4 incorporates an expanded **256,000-token vocabulary** with Parameter-efficient Language Embeddings (PLE). Unlike legacy models where Korean Hangul characters suffered a 3.5x~4.5x token inflation penalty, Gemma 4 features direct byte-level BPE encodings for common Hangul syllables and Korean morphemes. The practical BPE token expansion ratio for Korean text is **1.3x to 1.8x** compared to Latin English text.
 
-#### Rolling Context Compression Algorithm:
+To ensure deterministic performance in both languages, PixelGenesis allocates context buffers dynamically:
+
+| Component | English Session | Korean Session (1.3x~1.8x BPE) | Role & Lifetime |
+|---|---|---|---|
+| **System Prompt & Schema** | ~120 tokens | ~150 tokens | Static / KV-cache reused |
+| **World Rules & Stat Contracts** | ~150 tokens | ~220 tokens | Immutable session baseline |
+| **Historical Context (Rolling 2 Turns)**| ~200 tokens | ~320 tokens | Turns $N-1$ and $N-2$ |
+| **Milestone Memory Summary** | ~80 tokens | ~130 tokens | Aggregated prior turn bullets |
+| **Latest Player Action** | ~30 tokens | ~45 tokens | Current turn input |
+| **Output Generation Buffer** | ~300 tokens | ~450 tokens (Max 512 reserved) | Single-pass unified turn JSON |
+| **Total Active Context** | **~880 tokens** | **~1,315 tokens** | Single inference pass footprint |
+| **Headroom / Safety Margin** | **~1,168 tokens** | **~733 tokens** | Buffer against prompt variance & spikes |
+
+#### Rolling Context Compression & Pruning Algorithm:
 1. **Turn 1 to 3:** Retain full prompt and response turns.
-2. **Turn 4+:** 
+2. **Turn 4+ (English Sessions):**
    - Turns older than $N-2$ are compressed into a single bulleted sentence:  
      `"Prior milestones: Slain Wyvern scout (T2), poisoned by tail (T3)."`
-   - Current turn prompt sends: System Prompt + Immutable World Genesis + Compressed Milestones + Turn $N-1$ + Turn $N$ Input.
+   - Prompt layout: System Prompt + Immutable World Genesis + Compressed Milestones + Turn $N-1$ + Turn $N$ Input.
+3. **Turn 3+ Dynamic Compaction (Korean Sessions):**
+   - Because Korean descriptive turns have a higher token density (~160 tokens/turn vs ~100 tokens/turn in English), the client checks prompt token length before each turn.
+   - If rolling history exceeds **450 tokens**, turns older than $N-1$ are immediately compressed into an ultra-condensed milestone string:  
+     `"이전 주요 사건: T1 상암벌 함성으로 아주리 수비벽 붕괴, T2 골든골 작렬로 결승 진출."` (only ~35 tokens).
+   - This ensures the entire prompt stays strictly below **1,350 tokens**, preserving at least **698 tokens** for output generation and preventing any risk of mid-generation JSON cut-off.
+
+#### Prompt Interpolation Specifications:
+To guarantee that the on-device 2B model emits valid ASCII `stat.id` references matching `GenesisResponse`, the client formats `{CURRENT_STATS_FORMATTED}` explicitly pairing the canonical ASCII `id` with its display name:
+
+- **English Session Format:**
+  ```text
+  - Red Devil Morale [id: morale]: 85/100 (Danger threshold: <= 20)
+  - Spicy Stamina [id: stamina]: 75/100 (Danger threshold: <= 15)
+  - Tactical Hype [id: hype]: 60/100 (Danger threshold: <= 10)
+  - Ref Caution [id: caution]: 15/100 (Danger threshold: >= 85)
+  ```
+- **Korean Session Format:**
+  ```text
+  - 붉은악마 사기 [id: morale]: 85/100 (위험 임계치: <= 20)
+  - 불닭 지구력 [id: stamina]: 75/100 (위험 임계치: <= 15)
+  - 함성 게이지 [id: shout_gauge]: 60/100 (위험 임계치: <= 10)
+  - 심판 경고도 [id: ref_caution]: 15/100 (위험 임계치: >= 85)
+  ```
+
+Similarly, `{CONDENSED_MILESTONES}` provides a condensed chronological anchor:
+- **English:** `"Prior milestones: T1 Reached outer ridge (paintball applied), T2 Dodged fire breath."`
+- **Korean:** `"이전 주요 사건: T1 상암벌 함성으로 아주리 수비벽 붕괴, T2 골든골 작렬로 결승 진출."`
 
 ---
 
@@ -294,12 +324,24 @@ Gemma 4 E2B operates best within a 2048-token context window on mobile to avoid 
 }
 ```
 
+#### 3. Multilingual UTF-8 Character Encoding & Contract Rules
+To ensure seamless dynamic language switching between Korean and English:
+- **Creative / Player-Facing Text Fields (UTF-8 Unicode):**
+  - `worldTitle`, `theme`, `objective`, `failCondition`, `hero.name`, `hero.title`, `hero.perk`, `prologue`, `openingActions`, `narration`, `statDeltas[].reason`, `nextActions`, `sprite.name`
+  - Fully support full UTF-8 Unicode including Hangul syllables (`U+AC00..U+D7A3`), punctuation, and Latin scripts.
+- **Engine / System Identifiers & Resilient Stat Key Binding:**
+  - `stat.id`: The system prompt instructs Gemma 4 to emit canonical ASCII `lower_snake_case` (e.g. `morale`, `stamina`, `shout_gauge`, `sync_rate`, `ref_caution`). However, to guard against 2B SLM temperature variance where the model might emit a Korean stat display name or keyword in `statDeltas[].id`, the client-side `ResilientJsonParser.resolveStatId` provides deterministic multi-tier resolution (direct ID match -> exact display name match -> morpheme/substring match).
+  - `status`: Fixed ASCII enum (`"IN_PROGRESS"`, `"VICTORY"`, `"DEFEAT"`).
+  - `sprite.palette`: Keys are single ASCII chars (`"."` for transparent, `"A"`..`"H"`).
+  - `sprite.matrix`: List of 16 strings, each exactly 16 ASCII palette characters.
+
 ### 3.2 Resilient JSON Stream & Fallback Sanitizer
 On-device SLMs can occasionally produce trailing markdown fences, missing closing braces on token cut-off, or unescaped characters. The client implements a robust 4-tier recovery parser utilizing stack-based delimiter balancing to handle incomplete or truncated JSON streams:
 
 ```kotlin
 package com.pixelgenesis.core.ai.parser
 
+import com.pixelgenesis.core.model.Stat
 import kotlinx.serialization.json.Json
 import java.util.ArrayDeque
 
@@ -397,6 +439,33 @@ object ResilientJsonParser {
         }
 
         return result
+    }
+
+    /**
+     * Resolves a raw stat ID from TurnResponse statDeltas against the active session's stats.
+     * Guards against 2B SLMs emitting Korean display names or morphemes instead of canonical ASCII IDs.
+     * Tier 1: Case-insensitive match on canonical stat.id
+     * Tier 2: Exact normalized match on stat.name (whitespace/case-stripped)
+     * Tier 3: Substring / morpheme containment match
+     */
+    fun resolveStatId(rawId: String, currentStats: List<Stat>): String? {
+        val trimmedRaw = rawId.trim()
+        if (trimmedRaw.isEmpty()) return null
+
+        // Tier 1: Exact match on canonical ASCII id
+        currentStats.firstOrNull { it.id.equals(trimmedRaw, ignoreCase = true) }?.let { return it.id }
+
+        // Tier 2: Normalized match on stat.name
+        val cleanRaw = trimmedRaw.replace(" ", "").lowercase()
+        currentStats.firstOrNull { it.name.replace(" ", "").lowercase() == cleanRaw }?.let { return it.id }
+
+        // Tier 3: Substring / Morpheme containment match (e.g. "사기" in "붉은악마 사기")
+        currentStats.firstOrNull {
+            val cleanName = it.name.replace(" ", "").lowercase()
+            cleanName.contains(cleanRaw) || cleanRaw.contains(cleanName)
+        }?.let { return it.id }
+
+        return null
     }
 
     fun normalizeMatrix(matrix: List<String>): List<String> {

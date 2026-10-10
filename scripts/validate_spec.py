@@ -4,10 +4,13 @@ Comprehensive Validation Suite for PixelGenesis Specifications & Schemas.
 Tests JSON Schemas, Sprite Matrix Geometries, AGSL Shader Rules, and the Resilient Parser Engine.
 """
 
+from __future__ import annotations
+
 import os
 import sys
 import json
 import re
+from typing import Optional, List, Dict, Any
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 EXAMPLES_DIR = os.path.join(REPO_ROOT, "examples")
@@ -115,10 +118,38 @@ def validate_turn_response(data: dict, context_name: str):
     validate_sprite(data["sprite"], f"{context_name} -> sprite")
 
 
+def resolve_stat_id_py(raw_id: str, current_stats: list) -> str | None:
+    trimmed_raw = raw_id.strip()
+    if not trimmed_raw:
+        return None
+
+    # Tier 1: Exact match on canonical ASCII id (case-insensitive)
+    for s in current_stats:
+        if s.get("id", "").lower() == trimmed_raw.lower():
+            return s.get("id")
+
+    # Tier 2: Normalized match on stat.name (whitespace/case-stripped)
+    clean_raw = trimmed_raw.replace(" ", "").lower()
+    for s in current_stats:
+        clean_name = s.get("name", "").replace(" ", "").lower()
+        if clean_name == clean_raw:
+            return s.get("id")
+
+    # Tier 3: Substring / Morpheme containment match
+    for s in current_stats:
+        clean_name = s.get("name", "").replace(" ", "").lower()
+        if clean_raw in clean_name or clean_name in clean_raw:
+            return s.get("id")
+
+    return None
+
+
 def validate_composite_session(data: dict, context_name: str):
     if "genesis" not in data:
         fail(f"[{context_name}] CompositeSession missing 'genesis' block")
     validate_genesis_response(data["genesis"], f"{context_name} -> genesis")
+
+    genesis_stats = data["genesis"]["stats"]
 
     turn_keys = [k for k in data.keys() if k.startswith("turn")]
     if not turn_keys:
@@ -127,6 +158,13 @@ def validate_composite_session(data: dict, context_name: str):
     for tk in turn_keys:
         turn_data = data[tk]
         validate_turn_response(turn_data, f"{context_name} -> {tk}")
+
+        # Cross-reference stat deltas against genesis stats
+        for delta in turn_data.get("statDeltas", []):
+            raw_id = delta.get("id", "")
+            resolved = resolve_stat_id_py(raw_id, genesis_stats)
+            if not resolved:
+                fail(f"[{context_name} -> {tk}] statDelta id '{raw_id}' does not resolve to any stat in genesis: {[s.get('id') for s in genesis_stats]}")
 
 
 # -----------------------------------------------------------------------------
@@ -281,6 +319,174 @@ def test_agsl_shader_compliance():
 
 
 # -----------------------------------------------------------------------------
+# 5. Korean UTF-8 & Multilingual Handling Test
+# -----------------------------------------------------------------------------
+def test_korean_utf8_handling():
+    hangul_pattern = re.compile(r"[\uac00-\ud7a3]")
+    ascii_id_pattern = re.compile(r"^[a-z0-9_]+$")
+
+    korean_genesis_files = [
+        "raw_genesis_response_kr_sample.json",
+        "genesis_red_devils_2002_kr.json",
+        "genesis_joseon_cyber_exorcist.json",
+    ]
+
+    for fname in korean_genesis_files:
+        fpath = os.path.join(EXAMPLES_DIR, fname)
+        with open(fpath, "r", encoding="utf-8") as f:
+            data = json.load(f)
+
+        gen = data["genesis"] if "genesis" in data else data
+
+        # Check required Korean creative fields
+        for field in ["worldTitle", "theme", "objective", "failCondition", "prologue"]:
+            val = gen.get(field, "")
+            if not hangul_pattern.search(val):
+                fail(f"[{fname}] Expected Hangul characters in genesis field '{field}', got: '{val}'")
+
+        # Check hero
+        hero = gen.get("hero", {})
+        for hfield in ["name", "title", "perk"]:
+            hval = hero.get(hfield, "")
+            if not hangul_pattern.search(hval):
+                fail(f"[{fname}] Expected Hangul characters in hero field '{hfield}', got: '{hval}'")
+
+        # Check opening actions
+        for act in gen.get("openingActions", []):
+            if not hangul_pattern.search(act):
+                fail(f"[{fname}] Expected Hangul in opening action: '{act}'")
+
+        # Check initialSprite.name
+        isprite = gen.get("initialSprite", {})
+        isname = isprite.get("name", "")
+        if not hangul_pattern.search(isname):
+            fail(f"[{fname}] Expected Hangul in initialSprite.name, got: '{isname}'")
+
+        # Check stats: id MUST be ASCII lower_snake_case in canonical fixtures, name MUST contain Hangul
+        for s in gen.get("stats", []):
+            sid = s.get("id", "")
+            sname = s.get("name", "")
+            if not ascii_id_pattern.match(sid):
+                fail(f"[{fname}] Stat id '{sid}' must be ASCII lower_snake_case")
+            if not hangul_pattern.search(sname):
+                fail(f"[{fname}] Stat name '{sname}' must contain Hangul characters")
+
+    # Check Korean turn responses
+    korean_turn_files = [
+        ("raw_turn_response_kr_sample.json", None),
+        ("genesis_red_devils_2002_kr.json", ["turn1", "turn2"]),
+        ("genesis_joseon_cyber_exorcist.json", ["turn1"]),
+    ]
+
+    for fname, turn_keys in korean_turn_files:
+        fpath = os.path.join(EXAMPLES_DIR, fname)
+        with open(fpath, "r", encoding="utf-8") as f:
+            data = json.load(f)
+
+        turns = [data] if turn_keys is None else [data[k] for k in turn_keys]
+        for t in turns:
+            narration = t.get("narration", "")
+            if not hangul_pattern.search(narration):
+                fail(f"[{fname}] Expected Hangul in narration, got: '{narration}'")
+
+            # Check sprite.name
+            turn_sprite = t.get("sprite", {})
+            ts_name = turn_sprite.get("name", "")
+            if not hangul_pattern.search(ts_name):
+                fail(f"[{fname}] Expected Hangul in turn sprite.name, got: '{ts_name}'")
+
+            for delta in t.get("statDeltas", []):
+                reason = delta.get("reason", "")
+                if not hangul_pattern.search(reason):
+                    fail(f"[{fname}] Expected Hangul in stat delta reason, got: '{reason}'")
+
+            for act in t.get("nextActions", []):
+                if not hangul_pattern.search(act):
+                    fail(f"[{fname}] Expected Hangul in nextAction, got: '{act}'")
+
+    # Parser resilience with Korean UTF-8 strings
+    # Case K1: Markdown-wrapped Korean output
+    k1 = '```json\n{"narration": "붉은악마의 승리!", "status": "VICTORY"}\n```'
+    p1 = json.loads(sanitize_llm_output_py(k1))
+    assert p1["narration"] == "붉은악마의 승리!"
+    assert p1["status"] == "VICTORY"
+
+    # Case K2: Truncated JSON during Hangul narration (unclosed string)
+    k2 = '{"narration": "상암벌의 붉은 함성이 하늘을 가르고 아주리 수비진이'
+    p2 = json.loads(sanitize_llm_output_py(k2))
+    assert "상암벌의 붉은 함성" in p2["narration"]
+
+    # Case K3: Truncated Korean response with matrix
+    k3 = """{
+      "narration": "암행어사 출두요!",
+      "status": "IN_PROGRESS",
+      "sprite": {
+        "name": "마도 마패",
+        "palette": {".": "TRANSPARENT", "A": "#00E5FF"},
+        "matrix": [
+          "....AAAAAA......",
+          "...AAAAAAAAAA..."
+    """
+    p3 = json.loads(sanitize_llm_output_py(k3))
+    assert p3["narration"] == "암행어사 출두요!"
+    assert p3["sprite"]["name"] == "마도 마패"
+    norm_mat = normalize_matrix_py(p3["sprite"]["matrix"])
+    assert len(norm_mat) == 16
+    assert len(norm_mat[0]) == 16
+
+    # Case K4: Dangling commas in Korean JSON arrays and objects
+    k4 = '{"status": "IN_PROGRESS", "nextActions": ["돌격", "방어",], "items": {"마패": "영혼력",},}'
+    p4 = json.loads(sanitize_llm_output_py(k4))
+    assert len(p4["nextActions"]) == 2
+    assert p4["items"]["마패"] == "영혼력"
+
+    # Case K5: UTF-8 round-trip encoding verification
+    raw_kr_phrase = "2002년 월드컵 붉은악마: 운명의 연장전 — 골든골!"
+    encoded = raw_kr_phrase.encode("utf-8")
+    decoded = encoded.decode("utf-8")
+    assert raw_kr_phrase == decoded, "UTF-8 byte round-trip corrupted"
+
+    # Case K6: Resilient Stat Key Resolution (Korean display names & morphemes -> Canonical IDs)
+    sample_stats = [
+        {"id": "morale", "name": "붉은악마 사기"},
+        {"id": "stamina", "name": "불닭 지구력"},
+        {"id": "shout_gauge", "name": "함성 게이지"},
+        {"id": "ref_caution", "name": "심판 경고도"},
+    ]
+    # Tier 1: Canonical ASCII ID
+    assert resolve_stat_id_py("morale", sample_stats) == "morale"
+    assert resolve_stat_id_py("stamina", sample_stats) == "stamina"
+
+    # Tier 2: Exact display name match
+    assert resolve_stat_id_py("붉은악마 사기", sample_stats) == "morale"
+    assert resolve_stat_id_py("  붉은악마사기  ", sample_stats) == "morale"
+
+    # Tier 3: Morpheme / substring match
+    assert resolve_stat_id_py("사기", sample_stats) == "morale"
+    assert resolve_stat_id_py("함성", sample_stats) == "shout_gauge"
+    assert resolve_stat_id_py("지구력", sample_stats) == "stamina"
+    assert resolve_stat_id_py("경고도", sample_stats) == "ref_caution"
+
+    # Tier 4: Pure Korean stat in Genesis
+    pure_kr_stats = [{"id": "사기", "name": "사기"}]
+    assert resolve_stat_id_py("사기", pure_kr_stats) == "사기"
+
+    # Graceful failure on unknown stat
+    assert resolve_stat_id_py("마나", sample_stats) is None
+    assert resolve_stat_id_py("", sample_stats) is None
+
+    # Case K7: Code-Mixed Input Language Detection Rule
+    def detect_session_language(prompt: str) -> str:
+        return "ko" if hangul_pattern.search(prompt) else "en"
+
+    assert detect_session_language("2002 Red Devils 월드컵 우승 신화") == "ko"
+    assert detect_session_language("조선 퓨전 마도 암행어사 Cyberpunk") == "ko"
+    assert detect_session_language("Monster Hunter 4 low-rank hunt") == "en"
+
+    pass_log("Korean UTF-8 character encoding, Hangul field contracts & parser resilience verified")
+
+
+# -----------------------------------------------------------------------------
 # Main Execution
 # -----------------------------------------------------------------------------
 def main():
@@ -288,33 +494,51 @@ def main():
     print(" PixelGenesis Automated Specification Verification")
     print("=" * 60)
 
-    # 1. Validate raw examples
-    raw_genesis_path = os.path.join(EXAMPLES_DIR, "raw_genesis_response_sample.json")
-    with open(raw_genesis_path) as f:
-        data = json.load(f)
-    validate_genesis_response(data, "raw_genesis_response_sample.json")
-    pass_log("raw_genesis_response_sample.json matches GenesisResponse schema")
+    # 1. Validate raw examples (English & Korean)
+    raw_genesis_files = [
+        ("raw_genesis_response_sample.json", "English"),
+        ("raw_genesis_response_kr_sample.json", "Korean"),
+    ]
+    for gf, lang in raw_genesis_files:
+        path = os.path.join(EXAMPLES_DIR, gf)
+        with open(path, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        validate_genesis_response(data, gf)
+        pass_log(f"{gf} matches GenesisResponse schema ({lang})")
 
-    raw_turn_path = os.path.join(EXAMPLES_DIR, "raw_turn_response_sample.json")
-    with open(raw_turn_path) as f:
-        data = json.load(f)
-    validate_turn_response(data, "raw_turn_response_sample.json")
-    pass_log("raw_turn_response_sample.json matches TurnResponse schema")
+    raw_turn_files = [
+        ("raw_turn_response_sample.json", "English"),
+        ("raw_turn_response_kr_sample.json", "Korean"),
+    ]
+    for tf, lang in raw_turn_files:
+        path = os.path.join(EXAMPLES_DIR, tf)
+        with open(path, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        validate_turn_response(data, tf)
+        pass_log(f"{tf} matches TurnResponse schema ({lang})")
 
-    # 2. Validate composite session examples
-    composite_files = ["genesis_red_devils_2002.json", "genesis_monster_hunter.json"]
-    for cf in composite_files:
+    # 2. Validate composite session examples (English & Korean)
+    composite_files = [
+        ("genesis_red_devils_2002.json", "English"),
+        ("genesis_monster_hunter.json", "English"),
+        ("genesis_red_devils_2002_kr.json", "Korean 2002 Red Devils"),
+        ("genesis_joseon_cyber_exorcist.json", "Korean Joseon Cyber-Exorcist"),
+    ]
+    for cf, desc in composite_files:
         path = os.path.join(EXAMPLES_DIR, cf)
-        with open(path) as f:
+        with open(path, "r", encoding="utf-8") as f:
             data = json.load(f)
         validate_composite_session(data, cf)
-        pass_log(f"{cf} composite session structure & 16x16 matrices verified")
+        pass_log(f"{cf} composite session structure & 16x16 matrices verified ({desc})")
 
     # 3. Test resilient parser algorithms
     test_parser_resilience()
 
     # 4. Test AGSL shader rules
     test_agsl_shader_compliance()
+
+    # 5. Test Korean UTF-8 & multilingual handling
+    test_korean_utf8_handling()
 
     print("=" * 60)
     print("\033[92mALL SPECIFICATION AND SCHEMA CHECKS PASSED SUCCESSFULLY!\033[0m")
