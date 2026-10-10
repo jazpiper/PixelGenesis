@@ -61,18 +61,30 @@ OUTPUT FORMAT:
     "Action 3 (Unorthodox/Social)"
   ],
   "initialSprite": {
-    "name": "...",
+    "name": "Hero Crest",
     "palette": {
       ".": "TRANSPARENT",
-      "A": "#HEX1",
-      "B": "#HEX2",
-      "C": "#HEX3"
+      "A": "#181425",
+      "B": "#ffaa00",
+      "C": "#ffffff"
     },
     "matrix": [
-      "................",
-      "...AAAAAAAAAA...",
-      "...ABBBBBBBBA...",
-      "................"
+      "......AAAA......",
+      ".....ABBAA......",
+      "....ABBBAA......",
+      "...ABBBBBA......",
+      "..ABCCCCCCBA....",
+      ".ABCCCCCCCCBA...",
+      ".ABCCAAAAACCBA..",
+      ".ABCCABBAACCBA..",
+      ".ABCCABBAACCBA..",
+      ".ABCCAAAAACCBA..",
+      ".ABCCCCCCCCBA...",
+      "..ABCCCCCCBA....",
+      "...ABBBBBA......",
+      "....ABBBAA......",
+      ".....ABBAA......",
+      "......AAAA......"
     ]
   }
 }
@@ -120,10 +132,31 @@ JSON FORMAT:
   ],
   "status": "IN_PROGRESS",
   "sprite": {
-    "name": "...",
-    "palette": { ".": "TRANSPARENT", "A": "#HEX1", "B": "#HEX2" },
+    "name": "Clash Spark",
+    "palette": {
+      ".": "TRANSPARENT",
+      "A": "#110b1a",
+      "B": "#ff3838",
+      "C": "#ffcc00",
+      "D": "#ffffff"
+    },
     "matrix": [
-      "16 lines of 16 characters"
+      ".......AA.......",
+      "......ACCA......",
+      ".....ACDCCA.....",
+      "....ACDDDCCA....",
+      "...ACDDDDDCCA...",
+      "..ACDDBBBBCCA...",
+      ".ACDDBBBBBBCCA..",
+      "AADDDBBCCBBDDDAA",
+      "AADDDBBCCBBDDDAA",
+      ".ACDDBBBBBBCCA..",
+      "..ACDDBBBBCCA...",
+      "...ACDDDDDCCA...",
+      "....ACDDDCCA....",
+      ".....ACDCCA.....",
+      "......ACCA......",
+      ".......AA......."
     ]
   },
   "nextActions": [
@@ -168,3 +201,28 @@ At 25 tokens/second on mobile GPU/NPU, the response completes in **~9.0 seconds 
 | **Base64 Bitmap** | `"iVBORw0KGgoAAA..."` | ~50 tokens | ~95% (SLMs cannot compute PNG headers) | High crash rate |
 
 **Decision:** The 16-row character matrix (`List<String>`) provides the optimal trade-off: highly token-efficient, visually intuitive for the SLM's attention mechanism, and instantly indexable on Android Canvas.
+
+---
+
+## 6. Schema Architecture: Raw Model Payloads vs Composite Sessions
+
+To maintain architectural clarity, PixelGenesis distinguishes between **Raw Model Responses** (emitted on-the-fly by Gemma 4 E2B) and **Composite Session Archives** (persisted in SQLite Room and exported for test fixtures):
+
+### 6.1 Raw Genesis Response (`GenesisResponse`)
+- **Producer:** Gemma 4 E2B Genesis pass.
+- **Top-Level Keys:** `worldTitle`, `theme`, `objective`, `failCondition`, `stats`, `hero`, `prologue`, `openingActions`, `initialSprite`.
+- **Reference Fixture:** [`examples/raw_genesis_response_sample.json`](examples/raw_genesis_response_sample.json).
+
+### 6.2 Raw Turn Response (`TurnResponse`)
+- **Producer:** Gemma 4 E2B Single-Turn Inference pass.
+- **Top-Level Keys:** `narration`, `statDeltas`, `status`, `sprite`, `nextActions`.
+- **Note:** `playerAction` is the player's client-side input submitted *to* the model; it is not echoed back by the model to save generation tokens.
+- **Reference Fixture:** [`examples/raw_turn_response_sample.json`](examples/raw_turn_response_sample.json).
+
+### 6.3 Composite Session Archive (`CompositeSession`)
+- **Producer:** Client App Room Database / Export Engine.
+- **Structure:** Root contains `"genesis": GenesisResponse` and sequential turn logs `"turn1": TurnWithInput`, `"turn2": ...`.
+- **Reference Fixtures:**
+  - [`examples/genesis_red_devils_2002.json`](examples/genesis_red_devils_2002.json)
+  - [`examples/genesis_monster_hunter.json`](examples/genesis_monster_hunter.json)
+

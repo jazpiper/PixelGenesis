@@ -41,9 +41,23 @@ PixelGenesis/
 │   ├── GDD.md                     # Game Design Document (World Genesis, Loop, Aesthetics)
 │   ├── SPEC.md                    # Technical Architecture & Android Specification
 │   └── PROMPTS_AND_SCHEMAS.md     # Prompt engineering, JSON schemas, & token budgeting
-└── examples/
-    ├── genesis_red_devils_2002.json   # Sample World Genesis & Turn response (Red Devils)
-    └── genesis_monster_hunter.json    # Sample World Genesis & Turn response (Monster Hunter)
+├── examples/
+│   ├── raw_genesis_response_sample.json  # Raw GenesisResponse fixture from Gemma 4 E2B
+│   ├── raw_turn_response_sample.json     # Raw TurnResponse fixture from Gemma 4 E2B
+│   ├── genesis_red_devils_2002.json      # Composite session archive (Red Devils scenario)
+│   └── genesis_monster_hunter.json       # Composite session archive (Monster Hunter scenario)
+└── scripts/
+    └── validate_spec.py           # Automated schema, matrix, parser & shader test suite
+```
+
+---
+
+## Specification Verification
+
+Run the automated test suite to validate all JSON schemas, 16x16 pixel matrix geometries, AGSL shader constraints, and resilient parser recovery algorithms:
+
+```bash
+python3 scripts/validate_spec.py
 ```
 
 ---

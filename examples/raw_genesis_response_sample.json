@@ -1,0 +1,80 @@
+{
+  "worldTitle": "2002 Red Devils: Extra Time of Destiny",
+  "theme": "Sports Fantasy / Patriotic Euphoria",
+  "objective": "Lead the Korean national team to defeat the Galactic Titans in the 2002 World Cup Finals.",
+  "failCondition": "Crowd Morale drops to 0 or Ref Caution reaches 100 resulting in full disqualification.",
+  "stats": [
+    {
+      "id": "morale",
+      "name": "Red Devil Morale",
+      "value": 85,
+      "min": 0,
+      "max": 100,
+      "dangerThreshold": 20
+    },
+    {
+      "id": "stamina",
+      "name": "Spicy Stamina",
+      "value": 75,
+      "min": 0,
+      "max": 100,
+      "dangerThreshold": 15
+    },
+    {
+      "id": "hype",
+      "name": "Tactical Hype",
+      "value": 60,
+      "min": 0,
+      "max": 100,
+      "dangerThreshold": 10
+    },
+    {
+      "id": "caution",
+      "name": "Ref Caution",
+      "value": 15,
+      "min": 0,
+      "max": 100,
+      "dangerThreshold": 85
+    }
+  ],
+  "hero": {
+    "name": "Captain Ji-Sung",
+    "title": "Three-Lungs Engine",
+    "perk": "Infinite Pressing: Recovers 5 Stamina during high-pressure extra time."
+  },
+  "prologue": "The year is 2002. Sixty-thousand roaring fans clad in fiery red shake the Seoul World Cup Stadium. As the whistle blows for the semi-final against the heavily armored Cyborg Azzurri squad, red flares illuminate the sky. A golden chance emerges on the left wing.",
+  "openingActions": [
+    "Sprint down the flank with blistering pace and cross into the box",
+    "Slurp a bowl of red-hot ramyun on the sideline to ignite spicy stamina",
+    "Orchestrate the entire stadium into a thunderous 'Dae~Han~Min~Guk' cheer"
+  ],
+  "initialSprite": {
+    "name": "Red Devil Mascot Emblem",
+    "palette": {
+      ".": "TRANSPARENT",
+      "A": "#0c0b10",
+      "B": "#b81414",
+      "C": "#ff3838",
+      "D": "#ffd700",
+      "E": "#ffffff"
+    },
+    "matrix": [
+      "....A......A....",
+      "...ABA....ABA...",
+      "...ACCA..ACCA...",
+      "....ACCBCCA.....",
+      "...ACCCCCCCCA...",
+      "..ACCCCCCCCCA...",
+      "..ACCEACCAECA...",
+      "..ACCEACCAECA...",
+      "..ACCCCCCCCCA...",
+      "..ACCDDDDCCA....",
+      "...ACDCCCCDA....",
+      "....ACCCCA......",
+      ".....ACCA.......",
+      "....ABCCBA......",
+      "...ABCA.ACBA....",
+      "...AA.....AA...."
+    ]
+  }
+}

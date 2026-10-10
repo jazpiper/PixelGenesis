@@ -1,0 +1,54 @@
+{
+  "narration": "You raise both arms to the sky. 60,000 voices thunder in unison with clapping drums. The sonic vibration shakes the Cyborg Azzurri defense, paralyzing their midfield radar. A stray clearance falls right at your cleats.",
+  "statDeltas": [
+    {
+      "id": "morale",
+      "delta": 10,
+      "reason": "Stadium unison reaches deafening decibels (+10 Morale)"
+    },
+    {
+      "id": "hype",
+      "delta": 15,
+      "reason": "Crowd pressure destabilizes opposing defensive formation (+15 Hype)"
+    },
+    {
+      "id": "stamina",
+      "delta": -5,
+      "reason": "Passionate chanting and gesturing drains breath (-5 Stamina)"
+    }
+  ],
+  "status": "IN_PROGRESS",
+  "sprite": {
+    "name": "Sonic Clapping Shockwave",
+    "palette": {
+      ".": "TRANSPARENT",
+      "A": "#110b1a",
+      "B": "#ff3838",
+      "C": "#ffffff",
+      "D": "#ffcc00"
+    },
+    "matrix": [
+      "......AAAA......",
+      "....AADDDDAA....",
+      "...ADDCCCCDDA...",
+      "..ADDCAAAACDDA..",
+      ".ADDCAABBAACDDA.",
+      ".ADCAABBBBAACDA.",
+      "ADCAABCCCCBAACDA",
+      "ADCAABCCCCBAACDA",
+      ".ADCAABBBBAACDA.",
+      ".ADDCAABBAACDDA.",
+      "..ADDCAAAACDDA..",
+      "...ADDCCCCDDA...",
+      "....AADDDDAA....",
+      "......AAAA......",
+      "................",
+      "................"
+    ]
+  },
+  "nextActions": [
+    "Volley the loose ball towards the top-right corner with knuckleball spin",
+    "Feint a shot and chip an alley-oop pass to the towering header specialist",
+    "Perform a celebratory knee slide to drive the crowd even crazier"
+  ]
+}
