@@ -76,5 +76,11 @@
       "...ABCA.ACBA....",
       "...AA.....AA...."
     ]
+  },
+  "audioTheme": {
+    "mood": "상암벌 붉은 함성과 투혼",
+    "bpm": 132,
+    "scale": "heroic_major",
+    "leadInstrument": "square_lead"
   }
 }

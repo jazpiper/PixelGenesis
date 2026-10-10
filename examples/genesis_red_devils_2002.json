@@ -77,6 +77,12 @@
         "...ABCA.ACBA....",
         "...AA.....AA...."
       ]
+    },
+    "audioTheme": {
+      "mood": "Fiery Stadium Euphoria",
+      "bpm": 132,
+      "scale": "heroic_major",
+      "leadInstrument": "square_lead"
     }
   },
   "turn1": {
@@ -132,6 +138,11 @@
       "Volley the loose ball towards the top-right corner with knuckleball spin",
       "Feint a shot and chip an alley-oop pass to the towering header specialist",
       "Perform a celebratory knee slide to drive the crowd even crazier"
-    ]
+    ],
+    "sfx": "powerup",
+    "audioModulation": {
+      "tension": 0.65,
+      "tempoDelta": 6
+    }
   }
 }

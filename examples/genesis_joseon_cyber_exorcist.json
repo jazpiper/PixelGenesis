@@ -77,6 +77,12 @@
         "....AADDDDAA....",
         "......AAAA......"
       ]
+    },
+    "audioTheme": {
+      "mood": "한양 도성 음산한 마도 퇴마",
+      "bpm": 108,
+      "scale": "phrygian",
+      "leadInstrument": "pulse_lead"
     }
   },
   "turn1": {
@@ -133,6 +139,11 @@
       "암행어사 출두를 외치며 마도 격문으로 요괴들을 일거에 제압한다",
       "혼란을 틈타 동헌 지하 비밀 제단으로 단숨에 잠입한다",
       "청룡의 영마를 타고 포위망을 뚫고 수령의 침전을 기습한다"
-    ]
+    ],
+    "sfx": "magic",
+    "audioModulation": {
+      "tension": 0.7,
+      "tempoDelta": 4
+    }
   }
 }

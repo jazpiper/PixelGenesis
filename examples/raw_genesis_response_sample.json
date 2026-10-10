@@ -76,5 +76,11 @@
       "...ABCA.ACBA....",
       "...AA.....AA...."
     ]
+  },
+  "audioTheme": {
+    "mood": "Fiery Stadium Euphoria",
+    "bpm": 132,
+    "scale": "heroic_major",
+    "leadInstrument": "square_lead"
   }
 }

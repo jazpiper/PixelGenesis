@@ -77,6 +77,12 @@
         "................",
         "................"
       ]
+    },
+    "audioTheme": {
+      "mood": "Primal Wyvern Stalking",
+      "bpm": 116,
+      "scale": "natural_minor",
+      "leadInstrument": "pulse_lead"
     }
   },
   "turn1": {
@@ -127,6 +133,11 @@
       "Rush in to sever the toxic tail while it is disoriented",
       "Set a Shock Trap directly beneath its trembling feet",
       "Tag it with a Paintball before the blindness subsides"
-    ]
+    ],
+    "sfx": "hit",
+    "audioModulation": {
+      "tension": 0.75,
+      "tempoDelta": 8
+    }
   }
 }

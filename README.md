@@ -23,12 +23,18 @@ By eliminating cloud API dependencies and latency, PixelGenesis delivers unbound
      - Stat Deltas (with reasons & trigger checks)
      - 16x16 Pixel Art Sprite (dynamic 4~8 color hex palette + 16x16 dot matrix)
      - Suggested Action Chips (3 context-aware choices + open text input)
+     - Dynamic Audio Cues (retro SFX trigger + tension / tempoDelta modulation)
 
 3. **Real-Time 16x16 Pixel Art & CRT Shader Engine**
    - Custom Jetpack Compose Canvas renderer running with nearest-neighbor integer scaling.
    - Hardware-accelerated AGSL (Android Graphics Shading Language) shader simulating retro CRT scanlines, phosphor bloom, and subtle screen curvature.
 
-4. **100% On-Device & Privacy-Preserving**
+4. **Dynamic Procedural 8-Bit Audio System (0MB Asset Footprint)**
+   - Zero bundled audio files (.mp3, .ogg, .wav) — 100% mathematical waveform synthesis directly streaming 16-bit PCM at 44.1kHz to Android `AudioTrack`.
+   - Adaptive 4-channel retro chiptune sequencer (Pulse 1 lead, Pulse 2 harmony, Triangle bass, LFSR noise percussion) dynamically reacting to world mood, scale, BPM, and situational tension.
+   - Real-time procedural retro sound effects engine (sfxr / bfxr algorithm) triggering on narrative cues (`hit`, `powerup`, `danger`, `magic`, `coin`, `victory`, `defeat`) and typewriter dialogue speech blips.
+
+5. **100% On-Device & Privacy-Preserving**
    - Powered by Google Gemma 4 E2B INT4 `.task` running locally on the device's GPU/NPU.
    - Zero cloud subscriptions, zero latency fluctuations, zero data leakage, and full offline airplane-mode support.
 
@@ -40,8 +46,8 @@ By eliminating cloud API dependencies and latency, PixelGenesis delivers unbound
 PixelGenesis/
 ├── README.md                      # Project overview, tech stack, and setup
 ├── docs/
-│   ├── GDD.md                     # Game Design Document (World Genesis, Loop, Aesthetics)
-│   ├── SPEC.md                    # Technical Architecture & Android Specification
+│   ├── GDD.md                     # Game Design Document (World Genesis, Loop, Aesthetics, Audio)
+│   ├── SPEC.md                    # Technical Architecture & Android Specification (:core:audio, :core:ai)
 │   └── PROMPTS_AND_SCHEMAS.md     # Prompt engineering, JSON schemas, & token budgeting
 ├── examples/
 │   ├── raw_genesis_response_sample.json     # Raw GenesisResponse fixture (EN)
@@ -53,14 +59,14 @@ PixelGenesis/
 │   ├── genesis_red_devils_2002.json         # Composite session archive (Red Devils EN)
 │   └── genesis_monster_hunter.json          # Composite session archive (Monster Hunter EN)
 └── scripts/
-    └── validate_spec.py           # Automated schema, matrix, parser & shader test suite
+    └── validate_spec.py           # Automated schema, matrix, parser, shader & audio test suite
 ```
 
 ---
 
 ## Specification Verification
 
-Run the automated test suite to validate all JSON schemas, 16x16 pixel matrix geometries, AGSL shader constraints, and resilient parser recovery algorithms:
+Run the automated test suite to validate all JSON schemas, 16x16 pixel matrix geometries, AGSL shader constraints, resilient parser recovery algorithms, and procedural audio engine math:
 
 ```bash
 python3 scripts/validate_spec.py
@@ -78,6 +84,7 @@ python3 scripts/validate_spec.py
 | **AI Runtime** | MediaPipe GenAI Tasks (`LlmInference`) / Google LiteRT |
 | **Model** | Google Gemma 4 E2B INT4 Quantized (`.task`) |
 | **Rendering** | Compose `Canvas` + AGSL `RuntimeShader` (CRT scanline / bloom) |
+| **Audio** | Android `AudioTrack` PCM 44.1kHz (0MB footprint, 4-Ch chiptune synthesizer, sfxr generator) |
 | **Persistence** | AndroidX Room (Turn history, character cards, world archives) |
 | **Serialization** | Kotlinx Serialization (with robust SLM stream parser) |
 

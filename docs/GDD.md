@@ -27,6 +27,7 @@ The player enters any premise—from *"2002년 붉은악마의 함성과 투혼�
 | **Zero Cloud Latency & Total Privacy** | 100% on-device inference via LiteRT / MediaPipe GenAI. No network required, zero API costs, zero data tracking. |
 | **Dynamic Language Mirroring** | The engine automatically mirrors player language: Korean concept prompts generate authentic Korean narration, stat names, and action chips; English prompts generate English. |
 | **Symbiotic Text & Pixel Art** | Every narrative turn is accompanied by a freshly synthesized 16x16 pixel art sprite visualizing the focal entity (hero, monster, relic, or location). |
+| **Dynamic Procedural 8-Bit Audio** | 0MB asset footprint with 100% mathematical waveform synthesis via Android `AudioTrack`. Adaptive 4-channel retro sequencer (Pulse 1, Pulse 2, Triangle, Noise) dynamically reacts to the world's genre, mood, scale, BPM, and situational tension, paired with real-time sfxr retro sound effects and typewriter speech blips. |
 | **Mobile-First Resource Conservation** | Single-pass unified inference guarantees minimal token generation per turn, eliminating thermal throttling and battery drain. |
 
 ---
@@ -61,6 +62,7 @@ Gemma 4 E2B analyzes the player's scenario, detects the input language, and dyna
 │ 5. Initial Hero Loadout & Traits                       │
 │ 6. Initial 16x16 Sprite (Hero or Emblem)               │
 │ 7. Prologue Narration & 3 Opening Action Chips         │
+│ 8. Dynamic Audio Theme (Mood, BPM, Scale, Instrument)  │
 └────────────────────────────────────────────────────────┘
 ```
 
@@ -125,30 +127,32 @@ Every turn executes **exactly one forward pass** of Gemma 4 E2B. The model emits
    │ ├── Stat Changes: [ { id, delta, reason } ]  │
    │ ├── Sprite 16x16: Palette + Matrix           │
    │ ├── Actions: [ "Opt 1", "Opt 2", "Opt 3" ]   │
+   │ ├── Audio Cue: SFX + Tension / Tempo Delta   │
    │ └── Event: "NORMAL" | "CLIMAX" | "DEFEAT"    │
    └──────────────────┬───────────────────────────┘
                       │
-       ┌──────────────┴────────────────┐
-       ▼                               ▼
-┌──────────────────┐          ┌──────────────────┐
-│ Compose Canvas   │          │ Narration Text   │
-│ CRT Pixel Render │          │ & Stat Bar Anim  │
-└──────────────────┘          └──────────────────┘
+       ┌──────────────┼────────────────┐
+       ▼              ▼                ▼
+┌──────────────┐ ┌──────────────┐ ┌──────────────────┐
+│Compose Canvas│ │Narration Text│ │4-Ch BGM / Sfxr   │
+│CRT Pixel Ren.│ │& Stat Bar An.│ │AudioTrack Stream │
+└──────────────┘ └──────────────┘ └──────────────────┘
 ```
 
 ### 3.3 Turn Progression Lifecycle
 1. **Input Phase:** Player selects one of 3 contextual Action Chips or types a custom command.
 2. **Context Compilation:** The app bundles:
-   - Immutable Genesis World Rules & Stat Definitions (~150 tokens)
+   - Immutable Genesis World Rules, Stat Definitions & Audio Theme (~165 tokens)
    - Rolling Window of last 2~3 turn summaries (~250 tokens)
    - Current Stat values (~50 tokens)
    - Player's latest action (~20 tokens)
-3. **Model Generation:** Gemma 4 E2B outputs the unified JSON block (approx. 200~260 tokens).
-4. **Validation & Repair:** Android client validates the JSON structure using an error-tolerant parser. If formatting slips, regex extractors recover narration, stats, and sprite lines.
+3. **Model Generation:** Gemma 4 E2B outputs the unified JSON block (approx. 220~280 tokens).
+4. **Validation & Repair:** Android client validates the JSON structure using an error-tolerant parser. If formatting slips, regex extractors recover narration, stats, sprite lines, and audio cues.
 5. **Presentation:**
-   - Text streams or reveals with typewriter sound.
+   - Text streams or reveals with typewriter sound blips (10-25ms procedural pulse chirps).
    - Stat deltas slide in with color-coded feedback (`+15 Green`, `-20 Red`).
    - The 16x16 Canvas sprite renders immediately with retro CRT scanline shader pass.
+   - Procedural retro SFX triggers via `AudioTrack` (`hit`, `powerup`, `danger`, `magic`, etc.) and the 4-channel retro sequencer dynamically modulates BGM tempo and tension.
 
 ---
 
@@ -253,15 +257,47 @@ Upon completion, the game composites a high-contrast retro collectible card:
   - Phosphor glow & bloom around vibrant sprite pixels.
   - Occasional micro-jitter or static pulse during high-stakes turns.
 
-### 7.2 Sound & Haptics
-- **Procedural 8-bit Audio (SoundPool):**
-  - Text typewriter blip (high-pitch square wave).
-  - Positive stat chime (arpeggiated major chord).
-  - Negative stat thud (low-frequency triangle wave).
-  - CRT monitor power-on hum at genesis.
-- **Haptics (VibrationEffect):**
-  - Crisp click on chip selection.
-  - Heavy rumble on stat damage or boss arrival.
+### 7.2 Dynamic Procedural 8-Bit Audio System
+
+#### 7.2.1 Experiential Vision & Zero-Asset Architecture (0MB Footprint)
+Just as PixelGenesis achieves infinite visual scenarios with dynamic 16x16 raster matrices rather than pre-rendered sprite sheets, the audio architecture achieves infinite sonic variety with **zero bundled audio files (0MB asset footprint)**.
+- **Pure Mathematical Waveform Synthesis:** No MP3, OGG, or WAV files are bundled into the APK. 100% of the music and sound effects are generated in real-time by computing raw PCM samples ($\text{PCM 44.1kHz}$, 16-bit mono) directly into Android's low-latency `AudioTrack` stream.
+- **Aesthetic Symbiosis with 16x16 CRT Visuals:** Pure mathematical pulse, triangle, and noise waveforms authentically mirror the hardware constraints of 8-bit/16-bit sound chips (such as the NES Ricoh 2A03 and Game Boy DMG-01 APU), complementing the 16x16 pixel art and AGSL phosphor bloom.
+
+#### 7.2.2 Adaptive 4-Channel Retro Chiptune BGM Sequencer
+The background music is rendered by a real-time 4-channel polyphonic retro sequencer that reacts dynamically to the narrative context:
+
+| Channel | Waveform & Duty Cycle | Musical Role | Dynamic Modulation |
+|---|---|---|---|
+| **Channel 1 (Lead)** | Pulse / Square (12.5%, 25%, 50% duty cycle) | Melodic Lead | Vibrato depth, portamento glide, and lead timbre select (`square_lead`, `pulse_lead`, `triangle_lead`). |
+| **Channel 2 (Harmony)** | Pulse / Square (12.5% duty cycle) | Counterpoint & Rapid Arpeggiator | Harmonized thirds/fifths, rapid 16th-note chiptune arpeggios that intensify with tension. |
+| **Channel 3 (Bass)** | Triangle Wave (pure, aliasing-free) | Harmonic Foundation & Bassline | Walking basslines, syncopated pedal tones grounded in the active musical scale. |
+| **Channel 4 (Percussion)** | Pseudo-Random Noise (LFSR) | Rhythm & Drum Hits | Dynamic hi-hats, snare crackles, and kick drops with variable decay rates. |
+
+- **Musical Reactivity Matrix:**
+  - **Scale & Mode:** The world's theme dictates the musical scale: `heroic_major` (anthemic sports/epic fantasy), `phrygian` (dark magic, mystic tension), `dorian` (cyberpunk retro-future), `natural_minor` (gritty wilderness survival), `blues` (noir intrigue), `major_pentatonic` (uplifting folklore), or `minor_pentatonic` (ancient martial arts).
+  - **Dynamic BPM & Tempo:** Base tempo derived at genesis (60 to 160 BPM), modulated per-turn by `tempoDelta` (e.g. +5 to +20 BPM during frantic combat or chases).
+  - **Dynamic Sound State Machine:**
+    - `EXPLORATION`: Relaxed tempo, steady rhythm, mellow filter cutoff.
+    - `HIGH_TENSION`: Triggered when any vital stat breaches its `dangerThreshold` (e.g. `value <= dangerThreshold` for low-vitality stats like HP/Morale, or `value >= dangerThreshold` for risk accumulation stats like Caution/Suspicion/Rage) or `audioModulation.tension >= 0.7`. BPM accelerates, arpeggios speed up to 32nd-note sweeps, bass drives relentlessly, and noise percussion tightens.
+    - `TRIUMPH`: Triggered when `status == "VICTORY"`. Ascending heroic fanfare cadence, celebratory major arpeggios, and resonant pulse chords.
+    - `DEFEAT`: Triggered when `status == "DEFEAT"`. Slow descending chromatic collapse, decelerating tempo, and bitcrushed frequency decay.
+
+#### 7.2.3 Procedural Real-Time Retro SFX Engine (sfxr / bfxr Algorithm)
+Sound effects are mathematically calculated on-demand using parameter envelopes (attack, sustain, punch, decay, frequency jump, slide, and vibrato) inspired by Tomas Pettersson's sfxr algorithm:
+- **`hit`:** Low-frequency square wave drop with instantaneous white noise burst and high pitch-decay.
+- **`powerup`:** Ascending fast two-stage arpeggiated pulse sweep with bright harmonics.
+- **`danger`:** Low discordant oscillating square wave with deep vibrato and abrasive resonance.
+- **`magic`:** Shimmering high-pitch frequency modulation with sweeping sinusoidal duty cycles.
+- **`coin`:** Crisp dual-tone high bell chime (B5 $\rightarrow$ E6, 40ms interval).
+- **`victory`:** 8-bit multi-tone fanfare burst resolving to a triumphant major triad.
+- **`defeat`:** Downward pitch slide with harsh noise cutoff and sad low-frequency drone.
+- **`blip` (Typewriter Dialogue Speech):** Rapid 12-20ms micro-pulses synthesized during character dialogue and narration text reveal, with slight randomized pitch modulation (1200Hz - 1600Hz) producing classic retro JRPG voice chatter.
+
+### 7.3 Haptics (VibrationEffect)
+- **Selection Click:** Crisp 15ms haptic tick on action chip selection.
+- **Impact Rumble:** 80ms dual-amplitude rumble synchronized with `hit` or `danger` SFX triggers.
+- **Climax Surge:** Heartbeat pulse pattern during `HIGH_TENSION` state turns.
 
 ---
 
@@ -269,30 +305,37 @@ Upon completion, the game composites a high-contrast retro collectible card:
 
 ### Scenario 1 (Korean): "2002 붉은악마: 운명의 연장전"
 - **User Prompt:** `"2002년 월드컵 붉은악마가 상암벌 함성과 매운 컵라면으로 은하 축구 대회를 제패하는 서사"`
+- **Audio Theme:** `mood: "상암벌 붉은 함성과 투혼"`, `bpm: 132`, `scale: heroic_major`, `leadInstrument: square_lead`
 - **Derived Stats:** `붉은악마 사기 (morale: 85)`, `불닭 지구력 (stamina: 75)`, `함성 게이지 (shout_gauge: 60)`, `심판 경고도 (ref_caution: 15)`
 - **Hero:** 캡틴 지성 (칭호: 산소탱크 엔진 / 특성: 무한 압박)
 - **Turn 1 Situation:** 상암벌 6만 관중의 붉은 함성이 밤하늘을 가르고, 사이보그 아주리 군단의 수비벽 사이로 황금 찬스가 열림.
 - **Turn 1 Sprite:** 음파 함성 충격파 (황금빛과 붉은빛 파동의 16x16 매트릭스).
+- **Turn 1 Audio Cue:** `sfx: powerup`, `audioModulation: { tension: 0.65, tempoDelta: 6 }`
 - **Opening Actions:** `[ "폭발적인 스피드로 측면을 돌파하여 문전으로 크로스를 올린다", "벤치로 달려가 불타는 매운 컵라면 국물을 들이켜고 스태미나를 폭발시킨다", "양팔을 들어 6만 관중과 함께 천둥 같은 '대~한~민~국' 박수를 지휘한다" ]`
 - **Turn 1 Next Actions:** `[ "흘러나온 공을 지체 없이 빨랫줄 논스톱 발리슛으로 연결한다", "골키퍼를 속이는 환상적인 헛다리 페인트로 제친 뒤 밀어 넣는다", "쇄도하는 동료 공격수에게 절묘한 노룩 스루패스를 찔러준다" ]`
+- **Turn 2 Outcome (Victory):** 골든골 작렬로 결승 진출. `sfx: victory`, `audioModulation: { tension: 0.20, tempoDelta: 10 }`
 - **Reference Fixtures:** [`examples/raw_genesis_response_kr_sample.json`](examples/raw_genesis_response_kr_sample.json), [`examples/genesis_red_devils_2002_kr.json`](examples/genesis_red_devils_2002_kr.json)
 
 ### Scenario 2 (Korean): "마도 조선: 암행어사 영혼기령기"
 - **User Prompt:** `"조선 퓨전 판타지: 마도 마패를 쥔 암행어사의 한양 도성 요괴 흑선단 퇴마 수사기"`
+- **Audio Theme:** `mood: "한양 도성 음산한 마도 퇴마"`, `bpm: 108`, `scale: phrygian`, `leadInstrument: pulse_lead`
 - **Derived Stats:** `영혼 동조율 (sync_rate: 80)`, `마패 마도력 (mapae_energy: 70)`, `관아 의심도 (suspicion: 20)`, `선비 기력 (vitality: 75)`
 - **Hero:** 이단 암행어사 박문수 (칭호: 영혼 마도사 / 특성: 어사출두)
 - **Turn 1 Situation:** 핏빛 달빛 아래 관아 동헌 담장 너머로 귀면 요괴들의 음산한 기운이 솟구치며 마도 마패가 청색으로 공명.
 - **Turn 1 Sprite:** 청룡 영마의 안광 (푸른 마도 에너지와 영마의 눈 16x16 매트릭스).
+- **Turn 1 Audio Cue:** `sfx: magic`, `audioModulation: { tension: 0.70, tempoDelta: 4 }`
 - **Opening Actions:** `[ "삿갓을 깊게 눌러쓰고 기와지붕 위를 뛰어넘어 관아 밀실로 잠입한다", "허리춤의 마도 마패에 영혼력을 주입하여 청룡의 환영을 준비한다", "주막에 들러 봇짐장수로 위장하고 주모에게 관아의 비밀 통로를 묻는다" ]`
 - **Turn 1 Next Actions:** `[ "암행어사 출두를 외치며 마도 격문으로 요괴들을 일거에 제압한다", "혼란을 틈타 동헌 지하 비밀 제단으로 단숨에 잠입한다", "청룡의 영마를 타고 포위망을 뚫고 수령의 침전을 기습한다" ]`
 - **Reference Fixture:** [`examples/genesis_joseon_cyber_exorcist.json`](examples/genesis_joseon_cyber_exorcist.json)
 
 ### Scenario 3 (English): "Monster Hunter 4 Low-Rank Hunt"
 - **User Prompt:** `"Monster Hunter 4 low-rank hunter tracking a wounded Rathian in Ancestral Steppe"`
+- **Audio Theme:** `mood: "Primal Wyvern Stalking"`, `bpm: 116`, `scale: natural_minor`, `leadInstrument: pulse_lead`
 - **Derived Stats:** `Hunter HP (hp: 100)`, `Blade Sharpness (sharpness: 85)`, `Wyvern Rage (wyvern_rage: 10)`, `Tracking Scent (paintball: 100)`
 - **Hero:** Hunter Rick (Title: Guild Blade Novice / Perk: Guts)
 - **Turn 1 Situation:** A violent gale sweeps across the jagged cliffs of Area 4. Rathian descends, toxic saliva sizzling upon the grass.
 - **Turn 1 Sprite:** Flash Stunned Wyvern Stars (16x16 matrix).
+- **Turn 1 Audio Cue:** `sfx: hit`, `audioModulation: { tension: 0.75, tempoDelta: 8 }`
 - **Opening Actions:** `[ "Hurl a paintball at the wyvern's chest to tag its scent", "Unsheathe Great Sword and begin a Level 3 overhead charge on its head", "Toss a flash bomb directly into its field of vision as it lands" ]`
 - **Turn 1 Next Actions:** `[ "Unsheathe Great Sword and execute a Lv3 charged slash on the thrashing head", "Sever the barbed tail while the wyvern is blinded", "Roll sideways and sharpen blade with a whetstone" ]`
 - **Reference Fixture:** [`examples/genesis_monster_hunter.json`](examples/genesis_monster_hunter.json)
