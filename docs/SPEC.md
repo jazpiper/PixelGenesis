@@ -1,0 +1,569 @@
+# Technical Architecture & Specification (SPEC) — PixelGenesis
+
+**Project Name:** PixelGenesis  
+**Target Platform:** Android (Native Kotlin, Jetpack Compose, Material 3)  
+**Min SDK:** 26 (Android 8.0) | **Target SDK:** 35 (Android 15) | **Full AGSL Shaders:** API 33+ (Android 13+)  
+**AI Runtime:** Google MediaPipe GenAI Tasks (`LlmInference`) / Google LiteRT  
+**Target Model:** Google Gemma 4 E2B INT4 Quantized (`gemma-4-e2b-it-gpu-int4.task`)  
+**Language:** Kotlin 2.1+  
+**Architecture:** MVI (Model-View-Intent) + Clean Architecture + Unidirectional Data Flow  
+
+---
+
+## 1. System Architecture Overview
+
+PixelGenesis is engineered to operate in a fully self-contained offline environment. The architecture is decomposed into cleanly decoupled modules:
+
+```
+┌────────────────────────────────────────────────────────────────────────┐
+│                              :app                                      │
+│               Navigation, DI (Hilt), App Lifecycle                     │
+└──────────────────────────────────┬─────────────────────────────────────┘
+                                   │
+         ┌─────────────────────────┴────────────────────────┐
+         ▼                                                  ▼
+┌─────────────────────────────────┐        ┌──────────────────────────────────┐
+│      :feature:genesis           │        │      :feature:adventure          │
+│  - Concept Input Screen         │        │  - Turn-based Chat & Canvas      │
+│  - Genesis Progress State       │        │  - Stat Bar & Action Chips       │
+│  - Opening Presentation         │        │  - World Card Summary & Export   │
+└────────────────┬────────────────┘        └────────────────┬─────────────────┘
+                 │                                          │
+                 └──────────────────┬───────────────────────┘
+                                    ▼
+┌────────────────────────────────────────────────────────────────────────┐
+│                                :core                                   │
+│  ┌───────────────────┐  ┌───────────────────┐  ┌────────────────────┐  │
+│  │     :core:ai      │  │  :core:renderer   │  │   :core:database   │  │
+│  │ - LlmInference    │  │ - Compose Canvas  │  │ - Room SQLite      │  │
+│  │ - Prompt Engine   │  │ - AGSL CRT Shader │  │ - Session & Turns  │  │
+│  │ - Resilient Parser│  │ - PNG Exporter    │  │ - World Card Store │  │
+│  └───────────────────┘  └───────────────────┘  └────────────────────┘  │
+│  ┌──────────────────────────────────────────────────────────────────┐  │
+│  │                          :core:model                             │  │
+│  │         WorldConfig, Stat, TurnResult, Sprite16, ActionChip      │  │
+│  └──────────────────────────────────────────────────────────────────┘  │
+└────────────────────────────────────────────────────────────────────────┘
+```
+
+---
+
+## 2. On-Device AI Engine (`:core:ai`)
+
+### 2.1 Target Model: Google Gemma 4 E2B INT4
+- **Parameters:** ~2 Billion parameters.
+- **Quantization:** INT4 weight-only / dynamic activation quantization packaged as a MediaPipe `.task` binary.
+- **File Footprint:** ~1.15 GB on internal storage (`/data/user/0/.../files/models/`).
+- **Memory (RAM) Footprint:**
+  - Base APK & App: ~120 MB
+  - Model In-Memory Weights & KV-Cache: ~1.6 GB to 1.9 GB
+  - Total Memory: Well within standard 8GB/12GB modern Android RAM limits.
+- **Inference Acceleration:** GPU Delegate via OpenCL/Vulkan (`LlmInference.Backend.GPU`).
+
+### 2.2 MediaPipe GenAI Task Integration
+```kotlin
+package com.pixelgenesis.core.ai
+
+import android.content.Context
+import com.google.mediapipe.tasks.genai.llminference.LlmInference
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.File
+
+class GemmaInferenceEngine(
+    private val context: Context,
+    private val modelFile: File
+) {
+    private var llmInference: LlmInference? = null
+
+    suspend fun initialize() = withContext(Dispatchers.IO) {
+        val options = LlmInference.LlmInferenceOptions.builder()
+            .setModelPath(modelFile.absolutePath)
+            .setMaxTokens(384)                     // Unified turn JSON is capped at ~250 tokens
+            .setMaxTopK(40)                        // Balances creative variety and schema adherence
+            .setTemperature(0.6f)                  // Lower temperature prevents JSON syntax breakage
+            .setRandomSeed(42)
+            .setPreferredBackend(LlmInference.Backend.GPU)
+            .build()
+
+        llmInference = LlmInference.createFromOptions(context, options)
+    }
+
+    suspend fun generateResponse(prompt: String): String = withContext(Dispatchers.Default) {
+        val engine = checkNotNull(llmInference) { "LlmInference is not initialized" }
+        engine.generateResponse(prompt)
+    }
+
+    fun close() {
+        llmInference?.close()
+        llmInference = null
+    }
+}
+```
+
+### 2.3 Context Window Budgeting & Rolling Buffer Strategy
+Gemma 4 E2B operates best within a 2048-token context window on mobile to avoid KV-cache bloat and thermal throttling.
+
+```
+┌──────────────────────────────────────────────────────────────┐
+│ Context Window Allocation (Total: 2,048 Tokens)              │
+├──────────────────────────────┬───────────────────────────────┤
+│ System Prompt & Schema       │ ~120 tokens (Static)          │
+│ World Rules & Stat Contracts │ ~150 tokens (Immutable)       │
+│ Historical Context (Rolling) │ ~200 tokens (Last 2 turns)    │
+│ Milestone Memory Summary     │ ~80 tokens (Compressed Log)   │
+│ Latest Player Action         │ ~30 tokens                    │
+│ Output Generation Buffer     │ ~300 tokens (Reserved Max)    │
+│ Headroom / Safety Margin     │ ~1,168 tokens                 │
+└──────────────────────────────┴───────────────────────────────┘
+```
+
+#### Rolling Context Compression Algorithm:
+1. **Turn 1 to 3:** Retain full prompt and response turns.
+2. **Turn 4+:** 
+   - Turns older than $N-2$ are compressed into a single bulleted sentence:  
+     `"Prior milestones: Slain Wyvern scout (T2), poisoned by tail (T3)."`
+   - Current turn prompt sends: System Prompt + Immutable World Genesis + Compressed Milestones + Turn $N-1$ + Turn $N$ Input.
+
+---
+
+## 3. Strict Schema Enforcement & Resilient Parsing
+
+### 3.1 Unified JSON Contracts
+
+#### 1. World Genesis Response Schema
+```json
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "GenesisResponse",
+  "type": "object",
+  "required": ["worldTitle", "theme", "objective", "failCondition", "stats", "hero", "prologue", "openingActions", "initialSprite"],
+  "properties": {
+    "worldTitle": { "type": "string" },
+    "theme": { "type": "string" },
+    "objective": { "type": "string" },
+    "failCondition": { "type": "string" },
+    "stats": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 4,
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "value", "min", "max", "dangerThreshold"],
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "value": { "type": "integer" },
+          "min": { "type": "integer", "default": 0 },
+          "max": { "type": "integer", "default": 100 },
+          "dangerThreshold": { "type": "integer" }
+        }
+      }
+    },
+    "hero": {
+      "type": "object",
+      "required": ["name", "title", "perk"],
+      "properties": {
+        "name": { "type": "string" },
+        "title": { "type": "string" },
+        "perk": { "type": "string" }
+      }
+    },
+    "prologue": { "type": "string" },
+    "openingActions": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "items": { "type": "string" }
+    },
+    "initialSprite": { "$ref": "#/definitions/Sprite16" }
+  },
+  "definitions": {
+    "Sprite16": {
+      "type": "object",
+      "required": ["name", "palette", "matrix"],
+      "properties": {
+        "name": { "type": "string" },
+        "palette": {
+          "type": "object",
+          "additionalProperties": { "type": "string" }
+        },
+        "matrix": {
+          "type": "array",
+          "minItems": 16,
+          "maxItems": 16,
+          "items": { "type": "string", "minLength": 16, "maxLength": 16 }
+        }
+      }
+    }
+  }
+}
+```
+
+#### 2. Turn Execution Response Schema
+```json
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "TurnResponse",
+  "type": "object",
+  "required": ["narration", "statDeltas", "status", "sprite", "nextActions"],
+  "properties": {
+    "narration": { "type": "string", "description": "50-80 words vivid story resolution" },
+    "statDeltas": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "delta", "reason"],
+        "properties": {
+          "id": { "type": "string" },
+          "delta": { "type": "integer" },
+          "reason": { "type": "string" }
+        }
+      }
+    },
+    "status": {
+      "type": "string",
+      "enum": ["IN_PROGRESS", "VICTORY", "DEFEAT"]
+    },
+    "sprite": { "$ref": "#/definitions/Sprite16" },
+    "nextActions": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "items": { "type": "string" }
+    }
+  }
+}
+```
+
+### 3.2 Resilient JSON Stream & Fallback Sanitizer
+On-device SLMs can occasionally produce trailing markdown fences, missing closing braces on token cut-off, or unescaped characters. The client implements a 3-tier recovery parser:
+
+```kotlin
+package com.pixelgenesis.core.ai.parser
+
+import kotlinx.serialization.json.Json
+import java.util.regex.Pattern
+
+object ResilientJsonParser {
+    val json = Json {
+        ignoreUnknownKeys = true
+        isLenient = true
+        coerceInputValues = true
+    }
+
+    fun sanitizeLlmOutput(raw: String): String {
+        var clean = raw.trim()
+        
+        // Tier 1: Strip markdown code block fences (```json ... ```)
+        if (clean.startsWith("```json")) clean = clean.removePrefix("```json")
+        if (clean.startsWith("```")) clean = clean.removePrefix("```")
+        if (clean.endsWith("```")) clean = clean.removeSuffix("```")
+        clean = clean.trim()
+
+        // Tier 2: Extract substring between first '{' and last '}'
+        val firstBrace = clean.indexOf('{')
+        val lastBrace = clean.lastIndexOf('}')
+        if (firstBrace != -1 && lastBrace != -1 && lastBrace > firstBrace) {
+            clean = clean.substring(firstBrace, lastBrace + 1)
+        }
+
+        // Tier 3: Repair dangling commas before closing braces/brackets
+        clean = clean.replace(Regex(",\\s*([}\\]])"), "$1")
+
+        return clean
+    }
+
+    fun normalizeMatrix(matrix: List<String>): List<String> {
+        // Ensure strictly 16 lines of 16 characters each
+        val result = mutableListOf<String>()
+        for (i in 0 until 16) {
+            val line = matrix.getOrNull(i) ?: "................"
+            val padded = if (line.length < 16) line.padEnd(16, '.') else line.take(16)
+            result.add(padded)
+        }
+        return result
+    }
+}
+```
+
+---
+
+## 4. Real-Time 16x16 Pixel Art & CRT AGSL Shader Engine
+
+### 4.1 Jetpack Compose Canvas Point Renderer
+The sprite renderer avoids bitmap scaling interpolation by computing integer grid units directly onto the Compose `DrawScope`:
+
+```kotlin
+package com.pixelgenesis.core.renderer
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import com.pixelgenesis.core.model.Sprite16
+
+@Composable
+fun PixelSpriteView(
+    sprite: Sprite16,
+    modifier: Modifier = Modifier,
+    enableScanlines: Boolean = true
+) {
+    Canvas(
+        modifier = modifier
+            .fillMaxWidth()
+            .aspectRatio(1f)
+    ) {
+        val pixelSize = size.minDimension / 16f
+        val xOffset = (size.width - (pixelSize * 16)) / 2f
+        val yOffset = (size.height - (pixelSize * 16)) / 2f
+
+        for (row in 0 until 16) {
+            val line = sprite.matrix.getOrNull(row) ?: continue
+            for (col in 0 until 16) {
+                val char = line.getOrNull(col) ?: '.'
+                val colorHex = sprite.palette[char.toString()]
+                if (colorHex != null && colorHex != "TRANSPARENT" && colorHex != "#00000000") {
+                    val color = parseHexColor(colorHex)
+                    drawRect(
+                        color = color,
+                        topLeft = Offset(xOffset + col * pixelSize, yOffset + row * pixelSize),
+                        size = Size(pixelSize, pixelSize)
+                    )
+                }
+            }
+        }
+    }
+}
+
+fun parseHexColor(hex: String): Color {
+    return try {
+        val clean = hex.removePrefix("#")
+        val longVal = clean.toLong(16)
+        if (clean.length == 6) Color(longVal or 0xFF000000) else Color(longVal)
+    } catch (_: Exception) {
+        Color.Magenta // Fallback for invalid hex
+    }
+}
+```
+
+### 4.2 Hardware AGSL CRT Scanline & Bloom Shader
+On Android 13+ (API 33+), PixelGenesis wraps the canvas in a custom `RuntimeShader` to simulate a vintage vacuum tube CRT display.
+
+```glsl
+// crt_shader.agsl
+uniform shader composableImage;
+uniform float2 resolution;
+uniform float time;
+uniform float scanlineIntensity; // default 0.25
+uniform float curvature;         // default 0.08
+
+float2 curveCoordinates(float2 uv) {
+    uv = (uv - 0.5) * 2.0;
+    uv *= 1.0 + pow(length(uv) * curvature, 2.0);
+    return (uv / 2.0) + 0.5;
+}
+
+half4 main(float2 fragCoord) {
+    float2 uv = fragCoord / resolution;
+    float2 curvedUv = curveCoordinates(uv);
+
+    // Vignette / screen boundary black-out
+    if (curvedUv.x < 0.0 || curvedUv.x > 1.0 || curvedUv.y < 0.0 || curvedUv.y > 1.0) {
+        return half4(0.0, 0.0, 0.0, 1.0);
+    }
+
+    // Sample base pixel
+    half4 color = composableImage.eval(curvedUv * resolution);
+
+    // Horizontal scanline modulation
+    float scanline = sin(curvedUv.y * resolution.y * 3.14159265);
+    scanline = (scanline + 1.0) * 0.5;
+    color.rgb *= mix(1.0, scanline, scanlineIntensity);
+
+    // Subtle phosphor RGB subpixel mask
+    int pixelX = int(fragCoord.x) % 3;
+    if (pixelX == 0) color.rgb *= half3(1.05, 0.95, 0.95);
+    else if (pixelX == 1) color.rgb *= half3(0.95, 1.05, 0.95);
+    else color.rgb *= half3(0.95, 0.95, 1.05);
+
+    // Slight screen edge vignette darkening
+    float vignette = curvedUv.x * curvedUv.y * (1.0 - curvedUv.x) * (1.0 - curvedUv.y);
+    vignette = clamp(pow(16.0 * vignette, 0.25), 0.0, 1.0);
+    color.rgb *= vignette;
+
+    return color;
+}
+```
+
+---
+
+## 5. Data Models & Room Persistence (`:core:database`)
+
+### 5.1 Room Database Entities
+
+```kotlin
+package com.pixelgenesis.core.database.entity
+
+import androidx.room.Entity
+import androidx.room.ForeignKey
+import androidx.room.Index
+import androidx.room.PrimaryKey
+
+@Entity(tableName = "world_sessions")
+data class WorldSessionEntity(
+    @PrimaryKey val id: String,
+    val conceptPrompt: String,
+    val worldTitle: String,
+    val theme: String,
+    val objective: String,
+    val failCondition: String,
+    val heroName: String,
+    val heroTitle: String,
+    val currentTurnIndex: Int,
+    val status: String, // "ACTIVE", "VICTORY", "DEFEAT"
+    val createdAtEpochMs: Long
+)
+
+@Entity(
+    tableName = "turn_logs",
+    foreignKeys = [
+        ForeignKey(
+            entity = WorldSessionEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["sessionId"],
+            onDelete = ForeignKey.CASCADE
+        )
+    ],
+    indices = [Index("sessionId")]
+)
+data class TurnLogEntity(
+    @PrimaryKey(autoGenerate = true) val turnId: Long = 0,
+    val sessionId: String,
+    val turnIndex: Int,
+    val playerActionText: String,
+    val narrationText: String,
+    val statsSnapshotJson: String,
+    val statDeltasJson: String,
+    val spriteJson: String,
+    val actionChipsJson: String,
+    val timestampEpochMs: Long
+)
+```
+
+---
+
+## 6. MVI State Machine Architecture
+
+### 6.1 State Flow Diagram
+```
+            ┌──────────────┐
+            │   Idle /     │
+            │ Genesis Form │
+            └──────┬───────┘
+                   │ Intent: StartGenesis(concept)
+                   ▼
+            ┌──────────────┐
+            │ Initializing │ (Model Loading / GPU Warmup)
+            └──────┬───────┘
+                   │
+                   ▼
+            ┌──────────────┐
+            │  Generating  │ (Genesis Pass ~1.8s)
+            └──────┬───────┘
+                   │
+                   ▼
+            ┌──────────────┐
+     ┌─────►│  Turn Ready  │◄────────────────────┐
+     │      └──────┬───────┘                     │
+     │             │ Intent: ExecuteAction(text) │
+     │             ▼                             │
+     │      ┌──────────────┐                     │
+     │      │ Turn Running │ (Unified Pass ~1.5s)│
+     │      └──────┬───────┘                     │
+     │             │                             │
+     │      [Status Check]                       │
+     │      ├── IN_PROGRESS ─────────────────────┘
+     │      ├── VICTORY
+     │      └── DEFEAT
+     ▼             ▼
+┌──────────┐ ┌───────────┐
+│ Victory  │ │  Defeat   │
+│ Summary  │ │  Summary  │
+└──────────┘ └───────────┘
+```
+
+### 6.2 MVI Contracts for Adventure Screen
+```kotlin
+package com.pixelgenesis.feature.adventure
+
+import com.pixelgenesis.core.model.Stat
+import com.pixelgenesis.core.model.Sprite16
+
+sealed interface AdventureUiState {
+    data object Loading : AdventureUiState
+    data class Active(
+        val turnIndex: Int,
+        val worldTitle: String,
+        val currentNarration: String,
+        val stats: List<Stat>,
+        val currentSprite: Sprite16,
+        val actionChips: List<String>,
+        val isGenerating: Boolean = false,
+        val crtShaderEnabled: Boolean = true
+    ) : AdventureUiState
+    data class Finished(
+        val isVictory: Boolean,
+        val worldTitle: String,
+        val turnsSurvived: Int,
+        val finalStats: List<Stat>,
+        val epilogue: String,
+        val finalSprite: Sprite16
+    ) : AdventureUiState
+    data class Error(val message: String) : AdventureUiState
+}
+
+sealed interface AdventureIntent {
+    data class ChooseActionChip(val text: String) : AdventureIntent
+    data class SubmitCustomAction(val text: String) : AdventureIntent
+    data object ToggleCrtShader : AdventureIntent
+    data object ExportWorldCard : AdventureIntent
+    data object RestartGame : AdventureIntent
+}
+
+sealed interface AdventureEffect {
+    data class ShowToast(val message: String) : AdventureEffect
+    data object TriggerHapticFeedback : AdventureEffect
+    data object PlayStatChime : AdventureEffect
+}
+```
+
+---
+
+## 7. Performance, Thermal & Battery Guardrails
+
+1. **Inference Thread Isolation:**
+   - LLM generation runs strictly on `Dispatchers.Default` wrapped with coroutine cancellation handlers.
+   - Screen off / background event immediately halts any ongoing generation to eliminate thermal accumulation.
+2. **GPU Delegate Lifecycle:**
+   - `LlmInference` is lazily created during genesis and closed during game exit or activity destruction.
+3. **Canvas Recomposition Optimization:**
+   - Sprite matrix parsing is decoupled from Canvas rendering. The Canvas only draws pre-computed `Color` objects cached inside a `State<Sprite16>`.
+4. **Shader Refresh Throttling:**
+   - Time-based AGSL uniform updates are locked to 30 FPS for scanline flicker/jitter rather than 120 FPS, reducing GPU power consumption by 75% during idle reading states.
+
+---
+
+## 8. Implementation Milestones
+
+| Phase | Milestone | Deliverables |
+|---|---|---|
+| **Phase 1** | Foundation & AI Integration | LiteRT/MediaPipe `.task` model loading, GPU delegate, baseline inference verification |
+| **Phase 2** | Prompts & Resilient Parser | Genesis prompt contract, Turn prompt contract, error-tolerant JSON repair suite |
+| **Phase 3** | Canvas & AGSL CRT Engine | 16x16 point renderer, color palette extractor, CRT scanline & bloom shader |
+| **Phase 4** | Game Loop & MVI UI | Jetpack Compose adventure screen, typewriter effect, stat delta animations, chips |
+| **Phase 5** | Persistence & World Cards | Room session logging, commemorative card composition, PNG export |

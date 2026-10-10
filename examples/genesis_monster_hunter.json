@@ -1,0 +1,132 @@
+{
+  "genesis": {
+    "worldTitle": "Ancestral Steppe: Wyvern Hunt",
+    "theme": "Monster Hunter Primitive Action",
+    "objective": "Track, weaken, and slay the apex Rathian before the 50-minute quest timer expires.",
+    "failCondition": "Hunter HP reaches 0 (3 carts) or Sharpness completely shatters against armored scales.",
+    "stats": [
+      {
+        "id": "hp",
+        "name": "Hunter HP",
+        "value": 100,
+        "min": 0,
+        "max": 100,
+        "dangerThreshold": 30
+      },
+      {
+        "id": "sharpness",
+        "name": "Blade Sharpness",
+        "value": 85,
+        "min": 0,
+        "max": 100,
+        "dangerThreshold": 20
+      },
+      {
+        "id": "wyvern_rage",
+        "name": "Wyvern Rage",
+        "value": 10,
+        "min": 0,
+        "max": 100,
+        "dangerThreshold": 75
+      },
+      {
+        "id": "paintball",
+        "name": "Tracking Scent",
+        "value": 100,
+        "min": 0,
+        "max": 100,
+        "dangerThreshold": 15
+      }
+    ],
+    "hero": {
+      "name": "Hunter Rick",
+      "title": "Guild Blade Novice",
+      "perk": "Guts: Survives a single lethal hit with 1 HP remaining once per hunt."
+    },
+    "prologue": "A violent gale sweeps across the jagged cliffs of Area 4. Fresh talon marks scar the ancient stone altar. As you duck behind a rocky crest, the deafening screech of a green dragon splits the sky. Rathian descends, toxic saliva sizzling upon the grass.",
+    "openingActions": [
+      "Hurl a paintball at the wyvern's chest to tag its scent",
+      "Unsheathe Great Sword and begin a Level 3 overhead charge on its head",
+      "Toss a flash bomb directly into its field of vision as it lands"
+    ],
+    "initialSprite": {
+      "name": "Green Rathian Wyvern Face",
+      "palette": {
+        ".": "TRANSPARENT",
+        "A": "#0f1710",
+        "B": "#2f5c35",
+        "C": "#4a874b",
+        "D": "#d63636",
+        "E": "#f0db4f"
+      },
+      "matrix": [
+        "......AAAA......",
+        "....AABBBBAA....",
+        "...ABCCCCCCBA...",
+        "..ABCCCCCCCCBA..",
+        ".ABCCCDDDCCCBA..",
+        ".ABCCDEEDCCCBA..",
+        ".ABCCDEEDCCCBA..",
+        "ABCCCCDDDCCCCBA.",
+        "ABCCCCCCCCCCCBA.",
+        "ABBAAAAAAAAABBA.",
+        "ABB.........BBA.",
+        "AB...........BA.",
+        ".A...........A..",
+        "................",
+        "................",
+        "................"
+      ]
+    }
+  },
+  "turn1": {
+    "playerAction": "Toss a flash bomb directly into its field of vision as it lands",
+    "narration": "You snap the pin and fling the flash casing upward. A blinding burst of magnesium detonates in Rathian's face. Staggered and disoriented, the great beast stumbles blindly, thrashing its barbed tail in panic.",
+    "statDeltas": [
+      {
+        "id": "wyvern_rage",
+        "delta": 20,
+        "reason": "Sudden blindness provokes wild panic and enrage buildup (+20 Rage)"
+      },
+      {
+        "id": "sharpness",
+        "delta": 0,
+        "reason": "No weapon contact made"
+      }
+    ],
+    "status": "IN_PROGRESS",
+    "sprite": {
+      "name": "Flash Stunned Wyvern Stars",
+      "palette": {
+        ".": "TRANSPARENT",
+        "A": "#111116",
+        "B": "#ffea00",
+        "C": "#ffffff",
+        "D": "#398048"
+      },
+      "matrix": [
+        "..A...A...A...A.",
+        ".ACBA.ACBA.ACBA.",
+        "..A...A...A...A.",
+        "....AADDDDAA....",
+        "...ADDDDDDAA....",
+        "..ADDDDDDDDDDA..",
+        "..ADDABBAADDDA..",
+        ".ADDDABBAADDDDA.",
+        ".ADDDDDDDDDDDDA.",
+        "..ADDDDDDDDDDA..",
+        "...AAAA..AAAA...",
+        "..A...A..A...A..",
+        ".ACBA......ACBA.",
+        "..A..........A..",
+        "................",
+        "................"
+      ]
+    },
+    "nextActions": [
+      "Rush in to sever the toxic tail while it is disoriented",
+      "Set a Shock Trap directly beneath its trembling feet",
+      "Tag it with a Paintball before the blindness subsides"
+    ]
+  }
+}
