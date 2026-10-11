@@ -1,148 +1,392 @@
 {
   "genesis": {
     "worldTitle": "2002 Red Devils: Extra Time of Destiny",
-    "theme": "Sports Fantasy / Patriotic Euphoria",
-    "objective": "Lead the Korean national team to defeat the Galactic Titans in the 2002 World Cup Finals.",
-    "failCondition": "Crowd Morale drops to 0 or Ref Caution reaches 100 resulting in full disqualification.",
+    "theme": "Sports fantasy / patriotic stadium epic",
+    "objective": "Defeat the Cyborg Azzurri Legion across three galactic matches and lift the Galaxy Cup.",
+    "failCondition": "Red Devil Morale drops to 0 or Ref Caution reaches 100 (forfeit).",
     "stats": [
       {
         "id": "morale",
         "name": "Red Devil Morale",
-        "value": 85,
-        "min": 0,
-        "max": 100,
+        "value": 80,
+        "failAt": "min",
         "dangerThreshold": 20
       },
       {
         "id": "stamina",
         "name": "Spicy Stamina",
         "value": 75,
-        "min": 0,
-        "max": 100,
+        "failAt": "min",
         "dangerThreshold": 15
       },
       {
         "id": "hype",
         "name": "Tactical Hype",
         "value": 60,
-        "min": 0,
-        "max": 100,
-        "dangerThreshold": 10
+        "failAt": "min",
+        "dangerThreshold": 15
       },
       {
         "id": "caution",
         "name": "Ref Caution",
-        "value": 15,
-        "min": 0,
-        "max": 100,
+        "value": 20,
+        "failAt": "max",
         "dangerThreshold": 85
       }
     ],
     "hero": {
       "name": "Captain Ji-Sung",
       "title": "Three-Lungs Engine",
-      "perk": "Infinite Pressing: Recovers 5 Stamina during high-pressure extra time."
+      "perk": "Infinite Pressing: never stops chasing the ball when the crowd roars.",
+      "perkStatId": "morale"
     },
-    "prologue": "The year is 2002. Sixty-thousand roaring fans clad in fiery red shake the Seoul World Cup Stadium. As the whistle blows for the semi-final against the heavily armored Cyborg Azzurri squad, red flares illuminate the sky. A golden chance emerges on the left wing.",
-    "openingActions": [
-      "Sprint down the flank with blistering pace and cross into the box",
-      "Slurp a bowl of red-hot ramyun on the sideline to ignite spicy stamina",
-      "Orchestrate the entire stadium into a thunderous 'Dae~Han~Min~Guk' cheer"
-    ],
-    "initialSprite": {
-      "name": "Red Devil Mascot Emblem",
-      "palette": {
-        ".": "TRANSPARENT",
-        "A": "#0c0b10",
-        "B": "#b81414",
-        "C": "#ff3838",
-        "D": "#ffd700",
-        "E": "#ffffff"
+    "chapters": [
+      {
+        "title": "Semifinal Thunder",
+        "goal": "Break the Azzurri wall before the final whistle."
       },
-      "matrix": [
-        "....A......A....",
-        "...ABA....ABA...",
-        "...ACCA..ACCA...",
-        "....ACCBCCA.....",
-        "...ACCCCCCCCA...",
-        "..ACCCCCCCCCA...",
-        "..ACCEACCAECA...",
-        "..ACCEACCAECA...",
-        "..ACCCCCCCCCA...",
-        "..ACCDDDDCCA....",
-        "...ACDCCCCDA....",
-        "....ACCCCA......",
-        ".....ACCA.......",
-        "....ABCCBA......",
-        "...ABCA.ACBA....",
-        "...AA.....AA...."
-      ]
-    },
+      {
+        "title": "Orbit of the Final",
+        "goal": "Survive the zero-gravity final against the Cyborg captain."
+      },
+      {
+        "title": "Golden Goal",
+        "goal": "Score the golden goal that echoes across the galaxy."
+      }
+    ],
+    "prologue": "Sangam Stadium, 2002. Sixty thousand Red Devils shake the night sky. In stoppage time of the semifinal against the Cyborg Azzurri, a golden gap opens on the left flank.",
+    "openingActions": [
+      {
+        "text": "Blitz down the left flank and whip in a cross",
+        "approach": "BOLD",
+        "statId": "stamina",
+        "risk": "MEDIUM"
+      },
+      {
+        "text": "Signal the midfield to rotate and press high",
+        "approach": "TACTICAL",
+        "statId": "hype",
+        "risk": "LOW"
+      },
+      {
+        "text": "Raise both arms and conduct the Dae-han-min-guk chant",
+        "approach": "CREATIVE",
+        "statId": "morale",
+        "risk": "HIGH"
+      }
+    ],
     "audioTheme": {
-      "mood": "Fiery Stadium Euphoria",
+      "mood": "Fiery stadium euphoria",
       "bpm": 132,
       "scale": "heroic_major",
       "leadInstrument": "square_lead"
+    },
+    "initialSprite": {
+      "name": "Red Devil Goblin Emblem",
+      "archetype": "emblem",
+      "palette": {
+        "A": "#0c0b10",
+        "B": "#b81414",
+        "C": "#ff3838",
+        "D": "#ffd700"
+      },
+      "half": [
+        "........",
+        "...A....",
+        "...AB...",
+        "....AB..",
+        "...ABBBB",
+        "..ABBBBB",
+        "..ABCABB",
+        "..ABCABB",
+        "..ABBBBB",
+        "..ABBDDD",
+        "...ABDBB",
+        "....ABBB",
+        ".....ABB",
+        "....ABBB",
+        "...ABA.A",
+        "...AA..."
+      ]
     }
   },
-  "turn1": {
-    "playerAction": "Orchestrate the entire stadium into a thunderous 'Dae~Han~Min~Guk' cheer",
-    "narration": "You raise both arms to the sky. 60,000 voices thunder in unison with clapping drums. The sonic vibration shakes the Cyborg Azzurri defense, paralyzing their midfield radar. A stray clearance falls right at your cleats.",
-    "statDeltas": [
-      {
-        "id": "morale",
-        "delta": 10,
-        "reason": "Stadium unison reaches deafening decibels (+10 Morale)"
+  "rngSeed": 2002,
+  "chapters": [],
+  "turns": [
+    {
+      "turnIndex": 1,
+      "chapterIndex": 1,
+      "chapterTurn": 1,
+      "playerAction": {
+        "text": "Blitz down the left flank and whip in a cross",
+        "approach": "BOLD",
+        "statId": "stamina",
+        "risk": "MEDIUM",
+        "isFreeText": false
       },
-      {
-        "id": "hype",
-        "delta": 15,
-        "reason": "Crowd pressure destabilizes opposing defensive formation (+15 Hype)"
+      "engine": {
+        "roll": 14,
+        "modifier": 2,
+        "dc": 12,
+        "outcome": "SUCCESS",
+        "fumble": false,
+        "statDeltas": [
+          {
+            "id": "stamina",
+            "delta": 5,
+            "reason": "primary"
+          }
+        ],
+        "progressDelta": 25,
+        "chapterProgress": 25,
+        "crisis": false,
+        "status": "IN_PROGRESS"
       },
-      {
-        "id": "stamina",
-        "delta": -5,
-        "reason": "Passionate chanting and gesturing drains breath (-5 Stamina)"
+      "response": {
+        "narration": "You explode down the left touchline, legs burning with spicy fuel. Two chrome defenders lunge and miss as you skip past their sliding tackles. Your cross curls into the box like a red comet, and the stadium rises as one, sixty thousand voices roaring your name into the night sky.",
+        "milestone": "Beat two cyborg defenders down the left flank",
+        "sideEffect": null,
+        "nextActions": [
+          {
+            "text": "Sprint into the box for the rebound",
+            "approach": "BOLD",
+            "statId": "stamina",
+            "risk": "MEDIUM"
+          },
+          {
+            "text": "Hold position and read the keeper's angle",
+            "approach": "TACTICAL",
+            "statId": "hype",
+            "risk": "LOW"
+          },
+          {
+            "text": "Fake a cramp to bait a careless tackle",
+            "approach": "CREATIVE",
+            "statId": "caution",
+            "risk": "HIGH"
+          }
+        ],
+        "sfx": "powerup",
+        "audioModulation": {
+          "tension": 0.45,
+          "tempoDelta": 6
+        },
+        "sprite": {
+          "name": "Curling Red Cross",
+          "archetype": "ball",
+          "palette": {
+            "A": "#101018",
+            "B": "#f2f0e5"
+          },
+          "half": [
+            "........",
+            "........",
+            ".....AAA",
+            "...AABBB",
+            "..ABBBBA",
+            "..ABBBAA",
+            ".ABBBBAA",
+            ".ABBBBBA",
+            ".ABBBBBB",
+            ".ABAABBB",
+            ".ABAABBB",
+            "..ABBBBB",
+            "..ABBBBB",
+            "...AABBB",
+            ".....AAA",
+            "........"
+          ]
+        }
       }
-    ],
-    "status": "IN_PROGRESS",
-    "sprite": {
-      "name": "Sonic Clapping Shockwave",
-      "palette": {
-        ".": "TRANSPARENT",
-        "A": "#110b1a",
-        "B": "#ff3838",
-        "C": "#ffffff",
-        "D": "#ffcc00"
-      },
-      "matrix": [
-        "......AAAA......",
-        "....AADDDDAA....",
-        "...ADDCCCCDDA...",
-        "..ADDCAAAACDDA..",
-        ".ADDCAABBAACDDA.",
-        ".ADCAABBBBAACDA.",
-        "ADCAABCCCCBAACDA",
-        "ADCAABCCCCBAACDA",
-        ".ADCAABBBBAACDA.",
-        ".ADDCAABBAACDDA.",
-        "..ADDCAAAACDDA..",
-        "...ADDCCCCDDA...",
-        "....AADDDDAA....",
-        "......AAAA......",
-        "................",
-        "................"
-      ]
     },
-    "nextActions": [
-      "Volley the loose ball towards the top-right corner with knuckleball spin",
-      "Feint a shot and chip an alley-oop pass to the towering header specialist",
-      "Perform a celebratory knee slide to drive the crowd even crazier"
-    ],
-    "sfx": "powerup",
-    "audioModulation": {
-      "tension": 0.65,
-      "tempoDelta": 6
+    {
+      "turnIndex": 2,
+      "chapterIndex": 1,
+      "chapterTurn": 2,
+      "playerAction": {
+        "text": "Hold position and read the keeper's angle",
+        "approach": "TACTICAL",
+        "statId": "hype",
+        "risk": "LOW",
+        "isFreeText": false
+      },
+      "engine": {
+        "roll": 3,
+        "modifier": 1,
+        "dc": 8,
+        "outcome": "PARTIAL",
+        "fumble": false,
+        "statDeltas": [
+          {
+            "id": "hype",
+            "delta": -3,
+            "reason": "primary"
+          },
+          {
+            "id": "stamina",
+            "delta": -3,
+            "reason": "secondary"
+          }
+        ],
+        "progressDelta": 7,
+        "chapterProgress": 32,
+        "crisis": false,
+        "status": "IN_PROGRESS"
+      },
+      "response": {
+        "narration": "You plant your feet at the edge of the box and study the keeper. His visor flickers, but a stray elbow from a cyborg midfielder knocks you off balance. You still glimpse the gap at the near post, yet the moment costs you breath and the crowd groans as the ball skids loose.",
+        "milestone": "Spotted the near-post gap, but lost balance",
+        "sideEffect": {
+          "id": "morale",
+          "delta": -2,
+          "reason": "The groan of the crowd stings"
+        },
+        "nextActions": [
+          {
+            "text": "Chase the loose ball before it rolls out",
+            "approach": "BOLD",
+            "statId": "stamina",
+            "risk": "MEDIUM"
+          },
+          {
+            "text": "Call a set piece and reorganize the line",
+            "approach": "TACTICAL",
+            "statId": "hype",
+            "risk": "LOW"
+          },
+          {
+            "text": "Lead the crowd in a thunderous clap",
+            "approach": "CREATIVE",
+            "statId": "morale",
+            "risk": "HIGH"
+          }
+        ],
+        "sfx": "hit",
+        "audioModulation": {
+          "tension": 0.55,
+          "tempoDelta": 4
+        },
+        "sprite": {
+          "name": "Cyborg Elbow Clash",
+          "archetype": "effect_magic",
+          "palette": {
+            "A": "#110b1a",
+            "B": "#ff3838",
+            "C": "#ffcc00",
+            "D": "#ffffff"
+          },
+          "half": [
+            "........",
+            "......AA",
+            "....AABB",
+            "...ABBCC",
+            "..ABCC..",
+            "..ABC...",
+            ".ABC...D",
+            ".ABC..DD",
+            ".ABC..DD",
+            ".ABC...D",
+            "..ABC...",
+            "..ABCC..",
+            "...ABBCC",
+            "....AABB",
+            "......AA",
+            "........"
+          ]
+        }
+      }
+    },
+    {
+      "turnIndex": 3,
+      "chapterIndex": 1,
+      "chapterTurn": 3,
+      "playerAction": {
+        "text": "Lead the crowd in a thunderous clap",
+        "approach": "CREATIVE",
+        "statId": "morale",
+        "risk": "HIGH",
+        "isFreeText": false
+      },
+      "engine": {
+        "roll": 17,
+        "modifier": 4,
+        "dc": 15,
+        "outcome": "CRITICAL",
+        "fumble": false,
+        "statDeltas": [
+          {
+            "id": "morale",
+            "delta": 10,
+            "reason": "primary"
+          }
+        ],
+        "progressDelta": 53,
+        "chapterProgress": 85,
+        "crisis": false,
+        "status": "IN_PROGRESS"
+      },
+      "response": {
+        "narration": "You throw both arms to the sky and the stadium answers. Five thunderous claps ripple across the stands, a sonic wave that rattles the cyborg sensors. Their back line freezes for a heartbeat, and the loose ball drops perfectly at your feet with the goal wide open in front of you.",
+        "milestone": "Crowd sonic wave froze the Azzurri wall",
+        "sideEffect": {
+          "id": "hype",
+          "delta": 3,
+          "reason": "Teammates feed off the roar"
+        },
+        "nextActions": [
+          {
+            "text": "Hammer a first-time volley at the far corner",
+            "approach": "BOLD",
+            "statId": "stamina",
+            "risk": "MEDIUM"
+          },
+          {
+            "text": "Square it to the striker for a tap-in",
+            "approach": "TACTICAL",
+            "statId": "hype",
+            "risk": "LOW"
+          },
+          {
+            "text": "Chip the frozen keeper with a cheeky lob",
+            "approach": "CREATIVE",
+            "statId": "morale",
+            "risk": "HIGH"
+          }
+        ],
+        "sfx": "powerup",
+        "audioModulation": {
+          "tension": 0.6,
+          "tempoDelta": 8
+        },
+        "sprite": {
+          "name": "Sonic Roar Burst",
+          "archetype": "crowd",
+          "palette": {
+            "A": "#181425",
+            "B": "#ffcc00",
+            "C": "#ff6a00",
+            "D": "#ffffff"
+          },
+          "half": [
+            "........",
+            ".......A",
+            "......AB",
+            ".....ABB",
+            "..A..ABB",
+            "..AB.ABC",
+            "..ABAABC",
+            "..ABBBCC",
+            "...ABBCD",
+            "...ABCCD",
+            "...ABCDD",
+            "....ABCD",
+            "....ABCC",
+            ".....ABB",
+            "......AA",
+            "........"
+          ]
+        }
+      }
     }
-  }
+  ]
 }

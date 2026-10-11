@@ -1,0 +1,53 @@
+{
+  "chapterSummary": "상암벌 함성으로 아주리 수비벽을 부수고 극장 결승골로 결승에 올랐다.",
+  "nextChapterIntro": "결승 무대는 지구 궤도 위 무중력 경기장입니다. 은빛 갑옷의 사이보그 주장이 센터서클에서 당신을 노려보고, 관중석의 붉은 깃발이 별빛 속에서 천천히 휘날립니다.",
+  "nextActions": [
+    {
+      "text": "무중력 점프로 첫 볼을 따낸다",
+      "approach": "BOLD",
+      "statId": "stamina",
+      "risk": "MEDIUM"
+    },
+    {
+      "text": "동료들과 저중력 패스 패턴을 맞춘다",
+      "approach": "TACTICAL",
+      "statId": "stamina",
+      "risk": "LOW"
+    },
+    {
+      "text": "궤도 중계 카메라를 향해 응원을 유도한다",
+      "approach": "CREATIVE",
+      "statId": "shout_gauge",
+      "risk": "MEDIUM"
+    }
+  ],
+  "sfx": "magic",
+  "sprite": {
+    "name": "궤도 경기장",
+    "archetype": "building",
+    "palette": {
+      "A": "#0a0a1a",
+      "B": "#1e4fd8",
+      "C": "#7fd4ff",
+      "D": "#e8f6ff"
+    },
+    "half": [
+      "........",
+      "...A.A.A",
+      "...AAAAA",
+      "...ABBBB",
+      "...ABCBB",
+      "...ABBBB",
+      "...ABBBB",
+      "...ABCBB",
+      "...ABBBB",
+      "..AABBBB",
+      ".ABBBBBB",
+      ".ABBBBDD",
+      ".ABBBBDD",
+      ".ABBBBDD",
+      ".AAAAAAA",
+      "........"
+    ]
+  }
+}

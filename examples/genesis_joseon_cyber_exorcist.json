@@ -1,149 +1,391 @@
 {
   "genesis": {
-    "worldTitle": "마도 조선: 암행어사 영혼기령기",
-    "theme": "조선 퓨전 판타지 / 마도 사이버펑크 퇴마",
-    "objective": "한양 도성을 오염시키는 사악한 요괴 흑선단을 마도 마패의 영혼력으로 정벌하고 백성을 구원하라.",
-    "failCondition": "영혼 동조율이 0에 도달하여 마패가 깨지거나, 관아 의심도가 100에 도달해 역모죄로 투옥될 때.",
+    "worldTitle": "마도 조선: 암행어사 영혼기",
+    "theme": "조선 퓨전 판타지 / 마도 퇴마 수사극",
+    "objective": "한양 도성을 오염시키는 요괴 흑선단을 마도 마패로 정벌하고 백성을 구하라.",
+    "failCondition": "영혼 동조율이 0이 되어 마패가 깨지거나 관아 의심도가 100에 도달해 투옥될 때.",
     "stats": [
       {
         "id": "sync_rate",
         "name": "영혼 동조율",
         "value": 80,
-        "min": 0,
-        "max": 100,
-        "dangerThreshold": 15
+        "failAt": "min",
+        "dangerThreshold": 20
       },
       {
         "id": "mapae_energy",
         "name": "마패 마도력",
         "value": 70,
-        "min": 0,
-        "max": 100,
-        "dangerThreshold": 10
+        "failAt": "min",
+        "dangerThreshold": 15
       },
       {
         "id": "suspicion",
         "name": "관아 의심도",
         "value": 20,
-        "min": 0,
-        "max": 100,
-        "dangerThreshold": 85
+        "failAt": "max",
+        "dangerThreshold": 80
       },
       {
         "id": "vitality",
         "name": "선비 기력",
         "value": 75,
-        "min": 0,
-        "max": 100,
-        "dangerThreshold": 15
+        "failAt": "min",
+        "dangerThreshold": 20
       }
     ],
     "hero": {
       "name": "이단 암행어사 박문수",
       "title": "영혼 마도사",
-      "perk": "어사출두: 마패 개방 시 요괴의 사악한 주술을 무효화하고 기력을 10 회복한다."
+      "perk": "어사출두: 마패의 힘을 끌어낸다.",
+      "perkStatId": "mapae_energy"
     },
-    "prologue": "갑진년 밤, 달빛이 핏빛으로 물든 한양 성곽 아래. 부패한 수령이 요괴와 결탁해 백성들의 생기를 빼앗는다는 밀보가 당도했습니다. 낡은 삿갓 아래 푸른 도깨비불을 머금은 마도 마패가 차갑게 진동합니다.",
-    "openingActions": [
-      "삿갓을 깊게 눌러쓰고 기와지붕 위를 뛰어넘어 관아 밀실로 잠입한다",
-      "허리춤의 마도 마패에 영혼력을 주입하여 청룡의 환영을 준비한다",
-      "주막에 들러 봇짐장수로 위장하고 주모에게 관아의 비밀 통로를 묻는다"
-    ],
-    "initialSprite": {
-      "name": "마도 마패 부적",
-      "palette": {
-        ".": "TRANSPARENT",
-        "A": "#11141a",
-        "B": "#1e4d6b",
-        "C": "#00e5ff",
-        "D": "#d4af37",
-        "E": "#ffffff"
+    "chapters": [
+      {
+        "title": "핏빛 달밤의 관아",
+        "goal": "관아에 숨은 흑선단의 밀실을 찾아내라."
       },
-      "matrix": [
-        "......AAAA......",
-        "....AADDDDAA....",
-        "...ADDDDDCCDA...",
-        "..ADDDDEECCCDA..",
-        ".ADDDEECCEECCDA.",
-        ".ADDDEECCEECCDA.",
-        "ADDDEEEEEEEECCDA",
-        "ADDDEEEEEEEECCDA",
-        "ADDDCCEEEECCCDDA",
-        "ADDDCCEEEECCCDDA",
-        ".ADDDCCCCCCCDDA.",
-        ".ADDDDDCCCDDDDA.",
-        "..ADDDDDDDDDDA..",
-        "...ADDDDDDDDA...",
-        "....AADDDDAA....",
-        "......AAAA......"
-      ]
-    },
+      {
+        "title": "지하 제단",
+        "goal": "도성 지맥을 오염시키는 제단을 봉인하라."
+      },
+      {
+        "title": "흑선단 두령",
+        "goal": "요괴 두령을 마패로 정벌하라."
+      }
+    ],
+    "prologue": "핏빛 달빛 아래 관아 동헌 담장 너머로 귀면 요괴들의 음산한 기운이 솟구칩니다. 허리춤의 마도 마패가 청색으로 공명합니다.",
+    "openingActions": [
+      {
+        "text": "삿갓을 눌러쓰고 기와지붕 위로 관아에 잠입한다",
+        "approach": "TACTICAL",
+        "statId": "suspicion",
+        "risk": "MEDIUM"
+      },
+      {
+        "text": "마패에 영혼력을 주입해 청룡의 환영을 준비한다",
+        "approach": "CREATIVE",
+        "statId": "mapae_energy",
+        "risk": "HIGH"
+      },
+      {
+        "text": "정면으로 동헌 대문을 걷어차고 들어간다",
+        "approach": "BOLD",
+        "statId": "vitality",
+        "risk": "HIGH"
+      }
+    ],
     "audioTheme": {
-      "mood": "한양 도성 음산한 마도 퇴마",
+      "mood": "한양 도성의 음산한 마도 퇴마",
       "bpm": 108,
       "scale": "phrygian",
       "leadInstrument": "pulse_lead"
+    },
+    "initialSprite": {
+      "name": "청색 마도 마패",
+      "archetype": "emblem",
+      "palette": {
+        "A": "#0a0a1a",
+        "B": "#1e4fd8",
+        "C": "#7fd4ff",
+        "D": "#e8f6ff"
+      },
+      "half": [
+        "........",
+        "........",
+        "........",
+        "..AAAAAA",
+        ".ABBBBBB",
+        ".ABCCCCC",
+        ".ABBBBBB",
+        ".AAAAAAD",
+        ".ABBBBAD",
+        ".ABBBBBA",
+        ".ABBBBBB",
+        ".ABBBBBB",
+        ".AAAAAAA",
+        "........",
+        "........",
+        "........"
+      ]
     }
   },
-  "turn1": {
-    "playerAction": "허리춤의 마도 마패에 영혼력을 주입하여 청룡의 환영을 준비한다",
-    "narration": "마패의 놋쇠 표면에서 푸른 영혼광이 치솟으며 세 마리의 영마가 허공에 형상화됩니다! 관아 담장을 지키던 귀면 요괴들이 신성한 영압에 비명을 지르며 뒤로 물러서고, 굳게 닫혔던 동헌 정문이 굉음과 함께 열립니다.",
-    "statDeltas": [
-      {
-        "id": "sync_rate",
-        "delta": -10,
-        "reason": "청룡 영혼 소환으로 영혼 동조력 소모 (-10 동조율)"
+  "rngSeed": 1750,
+  "chapters": [],
+  "turns": [
+    {
+      "turnIndex": 1,
+      "chapterIndex": 1,
+      "chapterTurn": 1,
+      "playerAction": {
+        "text": "삿갓을 눌러쓰고 기와지붕 위로 관아에 잠입한다",
+        "approach": "TACTICAL",
+        "statId": "suspicion",
+        "risk": "MEDIUM",
+        "isFreeText": false
       },
-      {
-        "id": "mapae_energy",
-        "delta": 15,
-        "reason": "도성 지맥의 영기 흡수로 마도력 충전 (+15 마도력)"
+      "engine": {
+        "roll": 11,
+        "modifier": 3,
+        "dc": 12,
+        "outcome": "SUCCESS",
+        "fumble": false,
+        "statDeltas": [
+          {
+            "id": "suspicion",
+            "delta": -5,
+            "reason": "primary"
+          }
+        ],
+        "progressDelta": 25,
+        "chapterProgress": 25,
+        "crisis": false,
+        "status": "IN_PROGRESS"
       },
-      {
-        "id": "suspicion",
-        "delta": 10,
-        "reason": "푸른 섬광을 목격한 포졸들이 경보를 울림 (+10 의심도)"
+      "response": {
+        "narration": "당신은 삿갓을 깊게 눌러쓰고 기와지붕 위를 고양이처럼 건넙니다. 순라꾼의 횃불이 바로 아래를 지나가지만 아무도 고개를 들지 않습니다. 동헌 뒤뜰로 내려서자 바닥 틈새에서 검은 연기가 새어 나오고, 밀실로 이어지는 돌계단이 모습을 드러냅니다.",
+        "milestone": "동헌 뒤뜰에서 밀실 계단을 찾았다",
+        "sideEffect": null,
+        "nextActions": [
+          {
+            "text": "돌계단을 따라 밀실로 내려간다",
+            "approach": "BOLD",
+            "statId": "vitality",
+            "risk": "MEDIUM"
+          },
+          {
+            "text": "마패에 영혼력을 주입해 결계를 탐지한다",
+            "approach": "CREATIVE",
+            "statId": "mapae_energy",
+            "risk": "HIGH"
+          },
+          {
+            "text": "순라꾼의 교대 시간을 엿듣는다",
+            "approach": "TACTICAL",
+            "statId": "suspicion",
+            "risk": "LOW"
+          }
+        ],
+        "sfx": "magic",
+        "audioModulation": {
+          "tension": 0.72,
+          "tempoDelta": 4
+        },
+        "sprite": {
+          "name": "관아 지붕 위의 그림자",
+          "archetype": "rogue",
+          "palette": {
+            "A": "#0a0a14",
+            "B": "#2a2a3a",
+            "C": "#7fd4ff",
+            "D": "#ffffff",
+            "E": "#c03040"
+          },
+          "half": [
+            "........",
+            ".......A",
+            "......AB",
+            ".....ABB",
+            "....ABBB",
+            "....ABCC",
+            "....ACDC",
+            "....ABCC",
+            "...ABBBB",
+            "..ABBBBB",
+            "..ABBEBB",
+            ".ABBBEBB",
+            ".ABBBBBB",
+            ".ABBBBBB",
+            ".AAAAAAA",
+            "........"
+          ]
+        }
       }
-    ],
-    "status": "IN_PROGRESS",
-    "sprite": {
-      "name": "청룡 영마의 안광",
-      "palette": {
-        ".": "TRANSPARENT",
-        "A": "#0a1017",
-        "B": "#0e3854",
-        "C": "#00a8cc",
-        "D": "#00e5ff",
-        "E": "#ffffff"
-      },
-      "matrix": [
-        "................",
-        ".....AA..AA.....",
-        "....ABB..BBA....",
-        "...ABCC..CCBA...",
-        "...ACDD..DDCA...",
-        "..ACDDDEEEDDCA..",
-        "..ACDDDEEEDDCA..",
-        ".ACDDDDDDDDDDCA.",
-        ".ACDDEEDDEEDDCA.",
-        ".ACDEEEDDEEECA..",
-        "..ACDDEEDDEDCA..",
-        "..ACDDDDDDDDCA..",
-        "...ACDDDDDDCA...",
-        "....ABCCCCBA....",
-        ".....AABBAA.....",
-        ".......AA......."
-      ]
     },
-    "nextActions": [
-      "암행어사 출두를 외치며 마도 격문으로 요괴들을 일거에 제압한다",
-      "혼란을 틈타 동헌 지하 비밀 제단으로 단숨에 잠입한다",
-      "청룡의 영마를 타고 포위망을 뚫고 수령의 침전을 기습한다"
-    ],
-    "sfx": "magic",
-    "audioModulation": {
-      "tension": 0.7,
-      "tempoDelta": 4
+    {
+      "turnIndex": 2,
+      "chapterIndex": 1,
+      "chapterTurn": 2,
+      "playerAction": {
+        "text": "마패에 영혼력을 주입해 결계를 탐지한다",
+        "approach": "CREATIVE",
+        "statId": "mapae_energy",
+        "risk": "HIGH",
+        "isFreeText": false
+      },
+      "engine": {
+        "roll": 5,
+        "modifier": 4,
+        "dc": 15,
+        "outcome": "FAIL",
+        "fumble": false,
+        "statDeltas": [
+          {
+            "id": "mapae_energy",
+            "delta": -18,
+            "reason": "primary"
+          },
+          {
+            "id": "vitality",
+            "delta": -9,
+            "reason": "secondary"
+          }
+        ],
+        "progressDelta": 0,
+        "chapterProgress": 25,
+        "crisis": false,
+        "status": "IN_PROGRESS"
+      },
+      "response": {
+        "narration": "마패에 영혼력을 불어넣는 순간, 밀실의 결계가 역류해 푸른 불꽃이 손바닥을 태웁니다. 마패의 빛이 크게 흔들리고 귀면 요괴의 웃음소리가 계단 아래에서 메아리칩니다. 탐지는 실패했고, 당신의 존재는 이미 놈들에게 들킨 듯합니다.",
+        "milestone": "결계가 역류해 마패가 흔들렸다",
+        "sideEffect": {
+          "id": "vitality",
+          "delta": -3,
+          "reason": "손바닥이 결계 불꽃에 그을렸다"
+        },
+        "nextActions": [
+          {
+            "text": "요괴가 오기 전에 계단을 뛰어 내려간다",
+            "approach": "BOLD",
+            "statId": "vitality",
+            "risk": "HIGH"
+          },
+          {
+            "text": "숨을 고르고 동조율을 안정시킨다",
+            "approach": "TACTICAL",
+            "statId": "sync_rate",
+            "risk": "LOW"
+          },
+          {
+            "text": "부적을 던져 요괴를 다른 곳으로 유인한다",
+            "approach": "CREATIVE",
+            "statId": "suspicion",
+            "risk": "MEDIUM"
+          }
+        ],
+        "sfx": "danger",
+        "audioModulation": {
+          "tension": 0.85,
+          "tempoDelta": 10
+        },
+        "sprite": {
+          "name": "역류하는 결계 불꽃",
+          "archetype": "effect_fire",
+          "palette": {
+            "A": "#0a0a1a",
+            "B": "#1e4fd8",
+            "C": "#7fd4ff",
+            "D": "#e8f6ff"
+          },
+          "half": [
+            "........",
+            ".......A",
+            "......AB",
+            ".....ABB",
+            "..A..ABB",
+            "..AB.ABC",
+            "..ABAABC",
+            "..ABBBCC",
+            "...ABBCD",
+            "...ABCCD",
+            "...ABCDD",
+            "....ABCD",
+            "....ABCC",
+            ".....ABB",
+            "......AA",
+            "........"
+          ]
+        }
+      }
+    },
+    {
+      "turnIndex": 3,
+      "chapterIndex": 1,
+      "chapterTurn": 3,
+      "playerAction": {
+        "text": "숨을 고르고 동조율을 안정시킨다",
+        "approach": "TACTICAL",
+        "statId": "sync_rate",
+        "risk": "LOW",
+        "isFreeText": false
+      },
+      "engine": {
+        "roll": 6,
+        "modifier": 3,
+        "dc": 8,
+        "outcome": "SUCCESS",
+        "fumble": false,
+        "statDeltas": [
+          {
+            "id": "sync_rate",
+            "delta": 5,
+            "reason": "primary"
+          }
+        ],
+        "progressDelta": 15,
+        "chapterProgress": 40,
+        "crisis": false,
+        "status": "IN_PROGRESS"
+      },
+      "response": {
+        "narration": "당신은 눈을 감고 호흡을 가다듬습니다. 흔들리던 마패의 빛이 서서히 맑아지고, 영마의 숨결이 다시 손끝으로 전해집니다. 계단 아래 어둠 속에서 붉은 눈 세 쌍이 다가오지만, 이제 마패는 차분하게 청색으로 빛나며 다음 수를 기다립니다.",
+        "milestone": "동조율을 되찾고 요괴 셋과 대치",
+        "sideEffect": null,
+        "nextActions": [
+          {
+            "text": "어사출두를 외치며 마도 격문을 펼친다",
+            "approach": "BOLD",
+            "statId": "mapae_energy",
+            "risk": "HIGH"
+          },
+          {
+            "text": "기둥 뒤에 숨어 요괴의 약점을 살핀다",
+            "approach": "TACTICAL",
+            "statId": "sync_rate",
+            "risk": "LOW"
+          },
+          {
+            "text": "요괴들에게 흑선단 두령의 이름을 묻는다",
+            "approach": "CREATIVE",
+            "statId": "suspicion",
+            "risk": "MEDIUM"
+          }
+        ],
+        "sfx": "magic",
+        "audioModulation": {
+          "tension": 0.78,
+          "tempoDelta": 6
+        },
+        "sprite": {
+          "name": "붉은 눈의 귀면 요괴",
+          "archetype": "spirit",
+          "palette": {
+            "A": "#0b0b10",
+            "B": "#3a2a4a",
+            "C": "#ff3838",
+            "D": "#9fffd8"
+          },
+          "half": [
+            "........",
+            "....AAAA",
+            "...ABBBB",
+            "..ABBBBB",
+            "..ABCCBB",
+            "..ABCCBB",
+            "..ABBBBB",
+            "..ABBBDD",
+            "..ABBBBB",
+            "..ABBBBB",
+            "..ABBBBB",
+            "..ABABAB",
+            "..AA.A.A",
+            "........",
+            "........",
+            "........"
+          ]
+        }
+      }
     }
-  }
+  ]
 }

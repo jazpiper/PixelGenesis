@@ -1,59 +1,56 @@
 {
-  "narration": "양팔을 치켜들자 6만 관중의 천둥 같은 함성과 박수가 상암벌을 뒤흔듭니다! 음파 진동에 사이보그 아주리의 레이더가 과부하를 일으키며 수비벽이 무너지고, 튕겨 나온 공이 당신의 오른발 앞에 정확히 떨어집니다.",
-  "statDeltas": [
-    {
-      "id": "morale",
-      "delta": 10,
-      "reason": "전 관중의 함성이 공명하여 사기 충천 (+10 사기)"
-    },
-    {
-      "id": "shout_gauge",
-      "delta": 20,
-      "reason": "대~한~민~국 5연타 박수로 게이지 풀차지 (+20 함성)"
-    },
-    {
-      "id": "stamina",
-      "delta": -5,
-      "reason": "격렬한 관중 호응 유도로 숨이 참 (-5 지구력)"
-    }
-  ],
-  "status": "IN_PROGRESS",
-  "sprite": {
-    "name": "음파 함성 충격파",
-    "palette": {
-      ".": "TRANSPARENT",
-      "A": "#110b1a",
-      "B": "#ff3838",
-      "C": "#ffffff",
-      "D": "#ffcc00"
-    },
-    "matrix": [
-      "......AAAA......",
-      "....AADDDDAA....",
-      "...ADDCCCCDDA...",
-      "..ADDCAAAACDDA..",
-      ".ADDCAABBAACDDA.",
-      ".ADCAABBBBAACDA.",
-      "ADCAABCCCCBAACDA",
-      "ADCAABCCCCBAACDA",
-      ".ADCAABBBBAACDA.",
-      ".ADDCAABBAACDDA.",
-      "..ADDCAAAACDDA..",
-      "...ADDCCCCDDA...",
-      "....AADDDDAA....",
-      "......AAAA......",
-      "................",
-      "................"
-    ]
-  },
+  "narration": "불닭 국물로 달궈진 다리가 폭발합니다! 당신은 왼쪽 터치라인을 번개처럼 질주해 사이보그 수비수 둘을 한 번에 제칩니다. 휘어져 들어간 크로스가 붉은 혜성처럼 문전으로 날아가고, 6만 관중이 동시에 일어나 당신의 이름을 외칩니다.",
+  "milestone": "측면 돌파로 수비수 둘을 제쳤다",
+  "sideEffect": null,
   "nextActions": [
-    "흘러나온 공을 지체 없이 빨랫줄 논스톱 발리슛으로 연결한다",
-    "골키퍼를 속이는 환상적인 헛다리 페인트로 제친 뒤 밀어 넣는다",
-    "쇄도하는 동료 공격수에게 절묘한 노룩 스루패스를 찔러준다"
+    {
+      "text": "흘러나온 공을 논스톱 발리슛으로 연결한다",
+      "approach": "BOLD",
+      "statId": "morale",
+      "risk": "HIGH"
+    },
+    {
+      "text": "골키퍼의 위치를 읽고 침착하게 기다린다",
+      "approach": "TACTICAL",
+      "statId": "ref_caution",
+      "risk": "LOW"
+    },
+    {
+      "text": "관중석을 향해 함성 유도 제스처를 취한다",
+      "approach": "CREATIVE",
+      "statId": "shout_gauge",
+      "risk": "MEDIUM"
+    }
   ],
   "sfx": "powerup",
   "audioModulation": {
-    "tension": 0.65,
+    "tension": 0.5,
     "tempoDelta": 6
+  },
+  "sprite": {
+    "name": "붉은 혜성 크로스",
+    "archetype": "ball",
+    "palette": {
+      "A": "#101018",
+      "B": "#f2f0e5"
+    },
+    "half": [
+      "........",
+      "........",
+      ".....AAA",
+      "...AABBB",
+      "..ABBBBA",
+      "..ABBBAA",
+      ".ABBBBAA",
+      ".ABBBBBA",
+      ".ABBBBBB",
+      ".ABAABBB",
+      ".ABAABBB",
+      "..ABBBBB",
+      "..ABBBBB",
+      "...AABBB",
+      ".....AAA",
+      "........"
+    ]
   }
 }

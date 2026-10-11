@@ -2,208 +2,540 @@
   "genesis": {
     "worldTitle": "2002 붉은악마: 운명의 연장전",
     "theme": "스포츠 판타지 / 열혈 애국 에포크",
-    "objective": "2002년 월드컵 결승에서 외계 사이보그 군단을 붉은 함성과 투혼으로 꺾고 은하 챔피언에 등극하라.",
-    "failCondition": "붉은악마 사기가 0으로 떨어지거나, 심판 경고가 100에 도달하여 몰수패를 당할 때.",
+    "objective": "세 번의 은하 경기에서 사이보그 아주리 군단을 꺾고 은하 챔피언컵을 들어 올려라.",
+    "failCondition": "붉은악마 사기가 0이 되거나 심판 경고도가 100에 도달해 몰수패를 당할 때.",
     "stats": [
       {
         "id": "morale",
         "name": "붉은악마 사기",
-        "value": 85,
-        "min": 0,
-        "max": 100,
+        "value": 80,
+        "failAt": "min",
         "dangerThreshold": 20
       },
       {
         "id": "stamina",
         "name": "불닭 지구력",
         "value": 75,
-        "min": 0,
-        "max": 100,
+        "failAt": "min",
         "dangerThreshold": 15
       },
       {
         "id": "shout_gauge",
         "name": "함성 게이지",
         "value": 60,
-        "min": 0,
-        "max": 100,
+        "failAt": "min",
         "dangerThreshold": 10
       },
       {
         "id": "ref_caution",
         "name": "심판 경고도",
-        "value": 15,
-        "min": 0,
-        "max": 100,
+        "value": 20,
+        "failAt": "max",
         "dangerThreshold": 85
       }
     ],
     "hero": {
       "name": "캡틴 지성",
       "title": "산소탱크 엔진",
-      "perk": "무한 압박: 위기 상황에서 지치지 않고 불닭 지구력을 5 회복한다."
+      "perk": "무한 압박: 지구력 판정에 강하다.",
+      "perkStatId": "stamina"
     },
-    "prologue": "2002년 상암벌, 6만 붉은악마의 함성이 대지를 뒤흔듭니다. 사이보그 아주리 군단과의 운명을 가를 4강전 후반 추가시간, 붉은 섬광이 그라운드를 가르고 왼쪽 측면에서 황금빛 찬스가 열립니다.",
-    "openingActions": [
-      "폭발적인 스피드로 측면을 돌파하여 문전으로 크로스를 올린다",
-      "벤치로 달려가 불타는 매운 컵라면 국물을 들이켜고 스태미나를 폭발시킨다",
-      "양팔을 들어 6만 관중과 함께 천둥 같은 '대~한~민~국' 박수를 지휘한다"
-    ],
-    "initialSprite": {
-      "name": "붉은악마 도깨비 엠블럼",
-      "palette": {
-        ".": "TRANSPARENT",
-        "A": "#0c0b10",
-        "B": "#b81414",
-        "C": "#ff3838",
-        "D": "#ffd700",
-        "E": "#ffffff"
+    "chapters": [
+      {
+        "title": "4강전의 천둥",
+        "goal": "종료 휘슬 전에 아주리 수비벽을 무너뜨려라."
       },
-      "matrix": [
-        "....A......A....",
-        "...ABA....ABA...",
-        "...ACCA..ACCA...",
-        "....ACCBCCA.....",
-        "...ACCCCCCCCA...",
-        "..ACCCCCCCCCA...",
-        "..ACCEACCAECA...",
-        "..ACCEACCAECA...",
-        "..ACCCCCCCCCA...",
-        "..ACCDDDDCCA....",
-        "...ACDCCCCDA....",
-        "....ACCCCA......",
-        ".....ACCA.......",
-        "....ABCCBA......",
-        "...ABCA.ACBA....",
-        "...AA.....AA...."
-      ]
-    },
+      {
+        "title": "궤도 위의 결승",
+        "goal": "무중력 결승전에서 사이보그 주장을 상대로 버텨라."
+      },
+      {
+        "title": "골든골",
+        "goal": "은하 전체에 울려 퍼질 골든골을 터뜨려라."
+      }
+    ],
+    "prologue": "2002년 상암벌, 6만 붉은악마의 함성이 대지를 뒤흔듭니다. 사이보그 아주리 군단과의 4강전 추가시간, 왼쪽 측면에 황금빛 공간이 열립니다.",
+    "openingActions": [
+      {
+        "text": "폭발적인 스피드로 측면을 돌파해 크로스를 올린다",
+        "approach": "BOLD",
+        "statId": "stamina",
+        "risk": "HIGH"
+      },
+      {
+        "text": "미드필더에게 신호를 보내 전방 압박을 지시한다",
+        "approach": "TACTICAL",
+        "statId": "ref_caution",
+        "risk": "LOW"
+      },
+      {
+        "text": "양팔을 들어 '대~한민국' 박수를 지휘한다",
+        "approach": "CREATIVE",
+        "statId": "shout_gauge",
+        "risk": "MEDIUM"
+      }
+    ],
     "audioTheme": {
       "mood": "상암벌 붉은 함성과 투혼",
       "bpm": 132,
       "scale": "heroic_major",
       "leadInstrument": "square_lead"
-    }
-  },
-  "turn1": {
-    "playerAction": "양팔을 들어 6만 관중과 함께 천둥 같은 '대~한~민~국' 박수를 지휘한다",
-    "narration": "양팔을 치켜들자 6만 관중의 천둥 같은 함성과 박수가 상암벌을 뒤흔듭니다! 음파 진동에 사이보그 아주리의 레이더가 과부하를 일으키며 수비벽이 무너지고, 튕겨 나온 공이 당신의 오른발 앞에 정확히 떨어집니다.",
-    "statDeltas": [
-      {
-        "id": "morale",
-        "delta": 10,
-        "reason": "전 관중의 함성이 공명하여 사기 충천 (+10 사기)"
-      },
-      {
-        "id": "shout_gauge",
-        "delta": 20,
-        "reason": "대~한~민~국 5연타 박수로 게이지 풀차지 (+20 함성)"
-      },
-      {
-        "id": "stamina",
-        "delta": -5,
-        "reason": "격렬한 관중 호응 유도로 숨이 참 (-5 지구력)"
-      }
-    ],
-    "status": "IN_PROGRESS",
-    "sprite": {
-      "name": "음파 함성 충격파",
-      "palette": {
-        ".": "TRANSPARENT",
-        "A": "#110b1a",
-        "B": "#ff3838",
-        "C": "#ffffff",
-        "D": "#ffcc00"
-      },
-      "matrix": [
-        "......AAAA......",
-        "....AADDDDAA....",
-        "...ADDCCCCDDA...",
-        "..ADDCAAAACDDA..",
-        ".ADDCAABBAACDDA.",
-        ".ADCAABBBBAACDA.",
-        "ADCAABCCCCBAACDA",
-        "ADCAABCCCCBAACDA",
-        ".ADCAABBBBAACDA.",
-        ".ADDCAABBAACDDA.",
-        "..ADDCAAAACDDA..",
-        "...ADDCCCCDDA...",
-        "....AADDDDAA....",
-        "......AAAA......",
-        "................",
-        "................"
-      ]
     },
-    "nextActions": [
-      "흘러나온 공을 지체 없이 빨랫줄 논스톱 발리슛으로 연결한다",
-      "골키퍼를 속이는 환상적인 헛다리 페인트로 제친 뒤 밀어 넣는다",
-      "쇄도하는 동료 공격수에게 절묘한 노룩 스루패스를 찔러준다"
-    ],
-    "sfx": "powerup",
-    "audioModulation": {
-      "tension": 0.65,
-      "tempoDelta": 6
-    }
-  },
-  "turn2": {
-    "playerAction": "흘러나온 공을 지체 없이 빨랫줄 논스톱 발리슛으로 연결한다",
-    "narration": "오른발 갑판에 제대로 얹힌 공이 불꽃 궤적을 그리며 사이보그 골키퍼의 강철 글러브를 뚫고 골망을 찢어버립니다! 골든골! 붉은 폭죽이 밤하늘을 수놓으며 대한민국이 은하 결승에 진출합니다.",
-    "statDeltas": [
-      {
-        "id": "morale",
-        "delta": 15,
-        "reason": "환상적인 골든골 작렬로 사기 대폭발 (+15 사기)"
-      },
-      {
-        "id": "shout_gauge",
-        "delta": 20,
-        "reason": "경기장 전역 환호성 극대화 (+20 함성)"
-      },
-      {
-        "id": "stamina",
-        "delta": -10,
-        "reason": "전력 슈팅과 세레머니로 에너지 소모 (-10 지구력)"
-      }
-    ],
-    "status": "VICTORY",
-    "sprite": {
-      "name": "골든골 불꽃 슛",
+    "initialSprite": {
+      "name": "붉은악마 도깨비 엠블럼",
+      "archetype": "emblem",
       "palette": {
-        ".": "TRANSPARENT",
         "A": "#0c0b10",
-        "B": "#ff2200",
-        "C": "#ff8800",
-        "D": "#ffea00",
-        "E": "#ffffff"
+        "B": "#b81414",
+        "C": "#ff3838",
+        "D": "#ffd700"
       },
-      "matrix": [
-        ".......AA.......",
-        "......ABBA......",
-        ".....ABBCCA.....",
-        "....ABCCCCCA....",
-        "...ABCCDDECCA...",
-        "..ABCCDEEEDCCA..",
-        ".ABCCDEEEEECCA..",
-        "ABCCDDEEEEECCA..",
-        "ABCCDDDEEEECCA..",
-        ".ABCCDDEEEEECCA.",
-        "..ABCCDDEEDCCA..",
-        "...ABCCDDEDCCA..",
-        "....ABCCCCCA....",
-        ".....ABBCCA.....",
-        "......ABBA......",
-        ".......AA......."
+      "half": [
+        "........",
+        "...A....",
+        "...AB...",
+        "....AB..",
+        "...ABBBB",
+        "..ABBBBB",
+        "..ABCABB",
+        "..ABCABB",
+        "..ABBBBB",
+        "..ABBDDD",
+        "...ABDBB",
+        "....ABBB",
+        ".....ABB",
+        "....ABBB",
+        "...ABA.A",
+        "...AA..."
       ]
-    },
-    "nextActions": [
-      "붉은악마 서포터즈 관중석으로 달려가 슬라이딩 세레머니를 펼친다",
-      "은하 결승전 상대인 외계 타이탄즈 감독에게 당당하게 승리의 악수를 청한다",
-      "승리의 매운 라면 파티를 열어 팀원들의 체력을 회복시킨다"
-    ],
-    "sfx": "victory",
-    "audioModulation": {
-      "tension": 0.2,
-      "tempoDelta": 10
     }
-  }
+  },
+  "rngSeed": 20020622,
+  "chapters": [
+    {
+      "index": 1,
+      "summary": "상암벌 함성으로 아주리 수비벽을 부수고 극장 결승골로 결승에 올랐다."
+    }
+  ],
+  "turns": [
+    {
+      "turnIndex": 1,
+      "chapterIndex": 1,
+      "chapterTurn": 1,
+      "playerAction": {
+        "text": "폭발적인 스피드로 측면을 돌파해 크로스를 올린다",
+        "approach": "BOLD",
+        "statId": "stamina",
+        "risk": "HIGH",
+        "isFreeText": false
+      },
+      "engine": {
+        "roll": 19,
+        "modifier": 4,
+        "dc": 15,
+        "outcome": "CRITICAL",
+        "fumble": false,
+        "statDeltas": [
+          {
+            "id": "stamina",
+            "delta": 10,
+            "reason": "primary"
+          }
+        ],
+        "progressDelta": 53,
+        "chapterProgress": 53,
+        "crisis": false,
+        "status": "IN_PROGRESS"
+      },
+      "response": {
+        "narration": "불닭 국물로 달궈진 다리가 폭발합니다! 당신은 왼쪽 터치라인을 번개처럼 질주해 사이보그 수비수 둘을 한 번에 제칩니다. 휘어져 들어간 크로스가 붉은 혜성처럼 문전으로 날아가고, 6만 관중이 동시에 일어나 당신의 이름을 외칩니다.",
+        "milestone": "측면 돌파로 수비수 둘을 제쳤다",
+        "sideEffect": null,
+        "nextActions": [
+          {
+            "text": "흘러나온 공을 논스톱 발리슛으로 연결한다",
+            "approach": "BOLD",
+            "statId": "morale",
+            "risk": "HIGH"
+          },
+          {
+            "text": "골키퍼의 위치를 읽고 침착하게 기다린다",
+            "approach": "TACTICAL",
+            "statId": "ref_caution",
+            "risk": "LOW"
+          },
+          {
+            "text": "관중석을 향해 함성 유도 제스처를 취한다",
+            "approach": "CREATIVE",
+            "statId": "shout_gauge",
+            "risk": "MEDIUM"
+          }
+        ],
+        "sfx": "powerup",
+        "audioModulation": {
+          "tension": 0.5,
+          "tempoDelta": 6
+        },
+        "sprite": {
+          "name": "붉은 혜성 크로스",
+          "archetype": "ball",
+          "palette": {
+            "A": "#101018",
+            "B": "#f2f0e5"
+          },
+          "half": [
+            "........",
+            "........",
+            ".....AAA",
+            "...AABBB",
+            "..ABBBBA",
+            "..ABBBAA",
+            ".ABBBBAA",
+            ".ABBBBBA",
+            ".ABBBBBB",
+            ".ABAABBB",
+            ".ABAABBB",
+            "..ABBBBB",
+            "..ABBBBB",
+            "...AABBB",
+            ".....AAA",
+            "........"
+          ]
+        }
+      }
+    },
+    {
+      "turnIndex": 2,
+      "chapterIndex": 1,
+      "chapterTurn": 2,
+      "playerAction": {
+        "text": "관중석을 향해 함성 유도 제스처를 취한다",
+        "approach": "CREATIVE",
+        "statId": "shout_gauge",
+        "risk": "MEDIUM",
+        "isFreeText": false
+      },
+      "engine": {
+        "roll": 8,
+        "modifier": 1,
+        "dc": 12,
+        "outcome": "PARTIAL",
+        "fumble": false,
+        "statDeltas": [
+          {
+            "id": "shout_gauge",
+            "delta": -5,
+            "reason": "primary"
+          },
+          {
+            "id": "morale",
+            "delta": -5,
+            "reason": "secondary"
+          }
+        ],
+        "progressDelta": 12,
+        "chapterProgress": 65,
+        "crisis": false,
+        "status": "IN_PROGRESS"
+      },
+      "response": {
+        "narration": "당신이 두 팔을 휘젓자 관중석이 술렁이지만, 사이보그 응원단의 전자 소음이 함성을 절반쯤 덮어 버립니다. 그래도 북쪽 스탠드의 붉은 물결이 다시 일어나고, 숨을 고르는 사이 아주리 수비진의 간격이 미세하게 벌어집니다.",
+        "milestone": "함성이 절반만 터졌지만 수비 간격이 벌어졌다",
+        "sideEffect": {
+          "id": "morale",
+          "delta": 2,
+          "reason": "북쪽 스탠드의 응원이 힘이 된다"
+        },
+        "nextActions": [
+          {
+            "text": "벌어진 틈으로 과감하게 침투한다",
+            "approach": "BOLD",
+            "statId": "morale",
+            "risk": "HIGH"
+          },
+          {
+            "text": "수비 라인을 정비하고 역습에 대비한다",
+            "approach": "TACTICAL",
+            "statId": "ref_caution",
+            "risk": "LOW"
+          },
+          {
+            "text": "매운 컵라면 국물로 지구력을 끌어올린다",
+            "approach": "CREATIVE",
+            "statId": "stamina",
+            "risk": "MEDIUM"
+          }
+        ],
+        "sfx": "danger",
+        "audioModulation": {
+          "tension": 0.6,
+          "tempoDelta": 4
+        },
+        "sprite": {
+          "name": "전자 소음 충돌",
+          "archetype": "effect_magic",
+          "palette": {
+            "A": "#110b1a",
+            "B": "#ff3838",
+            "C": "#ffcc00",
+            "D": "#ffffff"
+          },
+          "half": [
+            "........",
+            "......AA",
+            "....AABB",
+            "...ABBCC",
+            "..ABCC..",
+            "..ABC...",
+            ".ABC...D",
+            ".ABC..DD",
+            ".ABC..DD",
+            ".ABC...D",
+            "..ABC...",
+            "..ABCC..",
+            "...ABBCC",
+            "....AABB",
+            "......AA",
+            "........"
+          ]
+        }
+      }
+    },
+    {
+      "turnIndex": 3,
+      "chapterIndex": 1,
+      "chapterTurn": 3,
+      "playerAction": {
+        "text": "벌어진 틈으로 과감하게 침투한다",
+        "approach": "BOLD",
+        "statId": "morale",
+        "risk": "HIGH",
+        "isFreeText": false
+      },
+      "engine": {
+        "roll": 20,
+        "modifier": 2,
+        "dc": 15,
+        "outcome": "CRITICAL",
+        "fumble": false,
+        "statDeltas": [
+          {
+            "id": "morale",
+            "delta": 10,
+            "reason": "primary"
+          }
+        ],
+        "progressDelta": 53,
+        "chapterProgress": 100,
+        "crisis": false,
+        "status": "CHAPTER_CLEAR"
+      },
+      "response": {
+        "narration": "당신은 벌어진 틈으로 몸을 던집니다. 공이 발등에 감기는 순간 시간이 멈춘 듯하고, 빨랫줄 같은 슈팅이 골키퍼의 손끝을 스쳐 그물 상단에 꽂힙니다. 추가시간 극장골! 상암벌이 붉은 화염처럼 폭발하며 결승 진출을 알리는 휘슬이 울립니다.",
+        "milestone": "추가시간 극장골로 결승 진출",
+        "sideEffect": {
+          "id": "shout_gauge",
+          "delta": 5,
+          "reason": "6만 관중의 함성이 폭발한다"
+        },
+        "nextActions": [
+          {
+            "text": "동료들과 그라운드를 돌며 세리머니를 한다",
+            "approach": "CREATIVE",
+            "statId": "shout_gauge",
+            "risk": "LOW"
+          },
+          {
+            "text": "벤치로 돌아가 결승 전술을 점검한다",
+            "approach": "TACTICAL",
+            "statId": "stamina",
+            "risk": "LOW"
+          },
+          {
+            "text": "관중석으로 달려가 깃발을 흔든다",
+            "approach": "BOLD",
+            "statId": "morale",
+            "risk": "MEDIUM"
+          }
+        ],
+        "sfx": "coin",
+        "audioModulation": {
+          "tension": 0.4,
+          "tempoDelta": 10
+        },
+        "sprite": {
+          "name": "극장골 화염",
+          "archetype": "effect_fire",
+          "palette": {
+            "A": "#181425",
+            "B": "#ffcc00",
+            "C": "#ff6a00",
+            "D": "#ffffff"
+          },
+          "half": [
+            "........",
+            ".......A",
+            "......AB",
+            ".....ABB",
+            "..A..ABB",
+            "..AB.ABC",
+            "..ABAABC",
+            "..ABBBCC",
+            "...ABBCD",
+            "...ABCCD",
+            "...ABCDD",
+            "....ABCD",
+            "....ABCC",
+            ".....ABB",
+            "......AA",
+            "........"
+          ]
+        }
+      }
+    },
+    {
+      "turnIndex": 4,
+      "chapterIndex": 2,
+      "chapterTurn": 1,
+      "playerAction": {
+        "text": "동료들과 저중력 패스 패턴을 맞춘다",
+        "approach": "TACTICAL",
+        "statId": "stamina",
+        "risk": "LOW",
+        "isFreeText": false
+      },
+      "engine": {
+        "roll": 7,
+        "modifier": 5,
+        "dc": 8,
+        "outcome": "SUCCESS",
+        "fumble": false,
+        "statDeltas": [
+          {
+            "id": "stamina",
+            "delta": 5,
+            "reason": "primary"
+          }
+        ],
+        "progressDelta": 15,
+        "chapterProgress": 15,
+        "crisis": false,
+        "status": "IN_PROGRESS"
+      },
+      "response": {
+        "narration": "당신은 동료들을 불러 모아 손짓으로 패스 각도를 맞춥니다. 저중력 속에서 공은 느리게 떠오르지만, 세 번의 원터치 패스가 사이보그 주장의 압박을 정확히 피해 갑니다. 궤도 경기장 너머로 지구가 푸르게 빛나고, 팀의 호흡이 하나로 맞아 들어갑니다.",
+        "milestone": "저중력 원터치 패스 패턴 완성",
+        "sideEffect": null,
+        "nextActions": [
+          {
+            "text": "떠오른 공을 시저스킥으로 노린다",
+            "approach": "BOLD",
+            "statId": "morale",
+            "risk": "HIGH"
+          },
+          {
+            "text": "주장의 움직임을 분석하며 점유율을 유지한다",
+            "approach": "TACTICAL",
+            "statId": "ref_caution",
+            "risk": "LOW"
+          },
+          {
+            "text": "궤도 관중에게 파도타기 응원을 요청한다",
+            "approach": "CREATIVE",
+            "statId": "shout_gauge",
+            "risk": "MEDIUM"
+          }
+        ],
+        "sfx": "coin",
+        "audioModulation": {
+          "tension": 0.45,
+          "tempoDelta": 2
+        },
+        "sprite": {
+          "name": "궤도 위의 축구공",
+          "archetype": "ball",
+          "palette": {
+            "A": "#0a0a1a",
+            "B": "#e8f6ff"
+          },
+          "half": [
+            "........",
+            "........",
+            ".....AAA",
+            "...AABBB",
+            "..ABBBBA",
+            "..ABBBAA",
+            ".ABBBBAA",
+            ".ABBBBBA",
+            ".ABBBBBB",
+            ".ABAABBB",
+            ".ABAABBB",
+            "..ABBBBB",
+            "..ABBBBB",
+            "...AABBB",
+            ".....AAA",
+            "........"
+          ]
+        }
+      }
+    }
+  ],
+  "transitions": [
+    {
+      "afterChapter": 1,
+      "response": {
+        "chapterSummary": "상암벌 함성으로 아주리 수비벽을 부수고 극장 결승골로 결승에 올랐다.",
+        "nextChapterIntro": "결승 무대는 지구 궤도 위 무중력 경기장입니다. 은빛 갑옷의 사이보그 주장이 센터서클에서 당신을 노려보고, 관중석의 붉은 깃발이 별빛 속에서 천천히 휘날립니다.",
+        "nextActions": [
+          {
+            "text": "무중력 점프로 첫 볼을 따낸다",
+            "approach": "BOLD",
+            "statId": "stamina",
+            "risk": "MEDIUM"
+          },
+          {
+            "text": "동료들과 저중력 패스 패턴을 맞춘다",
+            "approach": "TACTICAL",
+            "statId": "stamina",
+            "risk": "LOW"
+          },
+          {
+            "text": "궤도 중계 카메라를 향해 응원을 유도한다",
+            "approach": "CREATIVE",
+            "statId": "shout_gauge",
+            "risk": "MEDIUM"
+          }
+        ],
+        "sfx": "magic",
+        "sprite": {
+          "name": "궤도 경기장",
+          "archetype": "building",
+          "palette": {
+            "A": "#0a0a1a",
+            "B": "#1e4fd8",
+            "C": "#7fd4ff",
+            "D": "#e8f6ff"
+          },
+          "half": [
+            "........",
+            "...A.A.A",
+            "...AAAAA",
+            "...ABBBB",
+            "...ABCBB",
+            "...ABBBB",
+            "...ABBBB",
+            "...ABCBB",
+            "...ABBBB",
+            "..AABBBB",
+            ".ABBBBBB",
+            ".ABBBBDD",
+            ".ABBBBDD",
+            ".ABBBBDD",
+            ".AAAAAAA",
+            "........"
+          ]
+        }
+      }
+    }
+  ]
 }

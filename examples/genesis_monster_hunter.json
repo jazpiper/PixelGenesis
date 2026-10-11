@@ -1,143 +1,395 @@
 {
   "genesis": {
     "worldTitle": "Ancestral Steppe: Wyvern Hunt",
-    "theme": "Monster Hunter Primitive Action",
-    "objective": "Track, weaken, and slay the apex Rathian before the 50-minute quest timer expires.",
-    "failCondition": "Hunter HP reaches 0 (3 carts) or Sharpness completely shatters against armored scales.",
+    "theme": "Primal hunting adventure",
+    "objective": "Track, weaken, and finally slay the wounded Rathian before she escapes the steppe.",
+    "failCondition": "Hunter HP drops to 0 or Wyvern Rage reaches 100 and she wipes the camp.",
     "stats": [
       {
         "id": "hp",
         "name": "Hunter HP",
-        "value": 100,
-        "min": 0,
-        "max": 100,
-        "dangerThreshold": 30
+        "value": 80,
+        "failAt": "min",
+        "dangerThreshold": 25
       },
       {
         "id": "sharpness",
         "name": "Blade Sharpness",
-        "value": 85,
-        "min": 0,
-        "max": 100,
+        "value": 70,
+        "failAt": "min",
         "dangerThreshold": 20
       },
       {
         "id": "wyvern_rage",
         "name": "Wyvern Rage",
-        "value": 10,
-        "min": 0,
-        "max": 100,
-        "dangerThreshold": 75
+        "value": 20,
+        "failAt": "max",
+        "dangerThreshold": 80
       },
       {
         "id": "paintball",
         "name": "Tracking Scent",
-        "value": 100,
-        "min": 0,
-        "max": 100,
+        "value": 75,
+        "failAt": "min",
         "dangerThreshold": 15
       }
     ],
     "hero": {
       "name": "Hunter Rick",
       "title": "Guild Blade Novice",
-      "perk": "Guts: Survives a single lethal hit with 1 HP remaining once per hunt."
+      "perk": "Guts: refuses to fall while the hunt is still on.",
+      "perkStatId": "hp"
     },
-    "prologue": "A violent gale sweeps across the jagged cliffs of Area 4. Fresh talon marks scar the ancient stone altar. As you duck behind a rocky crest, the deafening screech of a green dragon splits the sky. Rathian descends, toxic saliva sizzling upon the grass.",
-    "openingActions": [
-      "Hurl a paintball at the wyvern's chest to tag its scent",
-      "Unsheathe Great Sword and begin a Level 3 overhead charge on its head",
-      "Toss a flash bomb directly into its field of vision as it lands"
-    ],
-    "initialSprite": {
-      "name": "Green Rathian Wyvern Face",
-      "palette": {
-        ".": "TRANSPARENT",
-        "A": "#0f1710",
-        "B": "#2f5c35",
-        "C": "#4a874b",
-        "D": "#d63636",
-        "E": "#f0db4f"
+    "chapters": [
+      {
+        "title": "Tracks in the Gale",
+        "goal": "Tag the Rathian and learn her patterns."
       },
-      "matrix": [
-        "......AAAA......",
-        "....AABBBBAA....",
-        "...ABCCCCCCBA...",
-        "..ABCCCCCCCCBA..",
-        ".ABCCCDDDCCCBA..",
-        ".ABCCDEEDCCCBA..",
-        ".ABCCDEEDCCCBA..",
-        "ABCCCCDDDCCCCBA.",
-        "ABCCCCCCCCCCCBA.",
-        "ABBAAAAAAAAABBA.",
-        "ABB.........BBA.",
-        "AB...........BA.",
-        ".A...........A..",
-        "................",
-        "................",
-        "................"
-      ]
-    },
+      {
+        "title": "The Nest Cliffs",
+        "goal": "Drive her from the nest and break her wings."
+      },
+      {
+        "title": "Final Hunt",
+        "goal": "Bring the queen of the steppe down for good."
+      }
+    ],
+    "prologue": "A violent gale sweeps across the jagged cliffs of Area 4. The Rathian descends, toxic saliva sizzling on the grass, her wounded wing trailing smoke.",
+    "openingActions": [
+      {
+        "text": "Hurl a paintball at her chest to tag the scent",
+        "approach": "TACTICAL",
+        "statId": "paintball",
+        "risk": "LOW"
+      },
+      {
+        "text": "Charge a level three slash at her head",
+        "approach": "BOLD",
+        "statId": "sharpness",
+        "risk": "HIGH"
+      },
+      {
+        "text": "Toss a flash bomb as she lands",
+        "approach": "CREATIVE",
+        "statId": "wyvern_rage",
+        "risk": "MEDIUM"
+      }
+    ],
     "audioTheme": {
-      "mood": "Primal Wyvern Stalking",
+      "mood": "Primal wyvern stalking",
       "bpm": 116,
       "scale": "natural_minor",
       "leadInstrument": "pulse_lead"
+    },
+    "initialSprite": {
+      "name": "Rathian Descending",
+      "archetype": "dragon",
+      "palette": {
+        "A": "#181425",
+        "B": "#4a7a3a",
+        "C": "#ffd34d",
+        "D": "#a02010"
+      },
+      "half": [
+        "A.......",
+        "AA......",
+        "ABA....A",
+        "ABBA..AB",
+        ".ABBAABB",
+        "..ABBBBB",
+        "...ABCBB",
+        "..ABBBBB",
+        ".ABBBBDD",
+        "ABBA.BDD",
+        "AA...ABB",
+        ".....ABB",
+        "....ABBA",
+        "...ABA..",
+        "...AA...",
+        "........"
+      ]
     }
   },
-  "turn1": {
-    "playerAction": "Toss a flash bomb directly into its field of vision as it lands",
-    "narration": "You snap the pin and fling the flash casing upward. A blinding burst of magnesium detonates in Rathian's face. Staggered and disoriented, the great beast stumbles blindly, thrashing its barbed tail in panic.",
-    "statDeltas": [
-      {
-        "id": "wyvern_rage",
-        "delta": 20,
-        "reason": "Sudden blindness provokes wild panic and enrage buildup (+20 Rage)"
+  "rngSeed": 4404,
+  "chapters": [],
+  "turns": [
+    {
+      "turnIndex": 1,
+      "chapterIndex": 1,
+      "chapterTurn": 1,
+      "playerAction": {
+        "text": "Hurl a paintball at her chest to tag the scent",
+        "approach": "TACTICAL",
+        "statId": "paintball",
+        "risk": "LOW",
+        "isFreeText": false
       },
-      {
-        "id": "sharpness",
-        "delta": 0,
-        "reason": "No weapon contact made"
+      "engine": {
+        "roll": 9,
+        "modifier": 2,
+        "dc": 8,
+        "outcome": "SUCCESS",
+        "fumble": false,
+        "statDeltas": [
+          {
+            "id": "paintball",
+            "delta": 5,
+            "reason": "primary"
+          }
+        ],
+        "progressDelta": 15,
+        "chapterProgress": 15,
+        "crisis": false,
+        "status": "IN_PROGRESS"
+      },
+      "response": {
+        "narration": "You wait for the gust to die, then whip the paintball underhand. It bursts across her scaled chest in a cloud of pink dust. The Rathian shrieks and snaps her head toward you, tail lashing the grass, but now her scent will follow you through every zone of the steppe.",
+        "milestone": "Tagged the Rathian with a paintball",
+        "sideEffect": {
+          "id": "wyvern_rage",
+          "delta": 3,
+          "reason": "The sting of the paint enrages her"
+        },
+        "nextActions": [
+          {
+            "text": "Charge a level three slash at her head",
+            "approach": "BOLD",
+            "statId": "sharpness",
+            "risk": "HIGH"
+          },
+          {
+            "text": "Roll behind a boulder and sharpen the blade",
+            "approach": "TACTICAL",
+            "statId": "sharpness",
+            "risk": "LOW"
+          },
+          {
+            "text": "Lay a pitfall trap in her charge path",
+            "approach": "CREATIVE",
+            "statId": "wyvern_rage",
+            "risk": "MEDIUM"
+          }
+        ],
+        "sfx": "hit",
+        "audioModulation": {
+          "tension": 0.75,
+          "tempoDelta": 8
+        },
+        "sprite": {
+          "name": "Paint Burst",
+          "archetype": "effect_magic",
+          "palette": {
+            "A": "#181425",
+            "B": "#ff7ab6",
+            "C": "#ffd1e8",
+            "D": "#ffffff"
+          },
+          "half": [
+            "........",
+            "......AA",
+            "....AABB",
+            "...ABBCC",
+            "..ABCC..",
+            "..ABC...",
+            ".ABC...D",
+            ".ABC..DD",
+            ".ABC..DD",
+            ".ABC...D",
+            "..ABC...",
+            "..ABCC..",
+            "...ABBCC",
+            "....AABB",
+            "......AA",
+            "........"
+          ]
+        }
       }
-    ],
-    "status": "IN_PROGRESS",
-    "sprite": {
-      "name": "Flash Stunned Wyvern Stars",
-      "palette": {
-        ".": "TRANSPARENT",
-        "A": "#111116",
-        "B": "#ffea00",
-        "C": "#ffffff",
-        "D": "#398048"
-      },
-      "matrix": [
-        "..A...A...A...A.",
-        ".ACBA.ACBA.ACBA.",
-        "..A...A...A...A.",
-        "....AADDDDAA....",
-        "...ADDDDDDAA....",
-        "..ADDDDDDDDDDA..",
-        "..ADDABBAADDDA..",
-        ".ADDDABBAADDDDA.",
-        ".ADDDDDDDDDDDDA.",
-        "..ADDDDDDDDDDA..",
-        "...AAAA..AAAA...",
-        "..A...A..A...A..",
-        ".ACBA......ACBA.",
-        "..A..........A..",
-        "................",
-        "................"
-      ]
     },
-    "nextActions": [
-      "Rush in to sever the toxic tail while it is disoriented",
-      "Set a Shock Trap directly beneath its trembling feet",
-      "Tag it with a Paintball before the blindness subsides"
-    ],
-    "sfx": "hit",
-    "audioModulation": {
-      "tension": 0.75,
-      "tempoDelta": 8
+    {
+      "turnIndex": 2,
+      "chapterIndex": 1,
+      "chapterTurn": 2,
+      "playerAction": {
+        "text": "Lure the wyvern beneath the cliff and drop the boulders",
+        "approach": "CREATIVE",
+        "statId": "wyvern_rage",
+        "risk": "HIGH",
+        "isFreeText": true
+      },
+      "engine": {
+        "roll": 9,
+        "modifier": 2,
+        "dc": 15,
+        "outcome": "PARTIAL",
+        "fumble": false,
+        "statDeltas": [
+          {
+            "id": "wyvern_rage",
+            "delta": 8,
+            "reason": "primary"
+          },
+          {
+            "id": "paintball",
+            "delta": -8,
+            "reason": "secondary"
+          }
+        ],
+        "progressDelta": 18,
+        "chapterProgress": 33,
+        "crisis": false,
+        "status": "IN_PROGRESS"
+      },
+      "response": {
+        "narration": "You sprint toward the overhang, waving your shield to draw her charge. The Rathian follows, but her fireball clips your shoulder before you can kick the support log free. Half the boulders crash down on her wing, the rest scatter across the slope, and she staggers away bleeding and furious.",
+        "milestone": "Half the rockfall hit her wing",
+        "sideEffect": null,
+        "nextActions": [
+          {
+            "text": "Chase her and strike the injured wing",
+            "approach": "BOLD",
+            "statId": "sharpness",
+            "risk": "MEDIUM"
+          },
+          {
+            "text": "Drink a potion and steady your stance",
+            "approach": "TACTICAL",
+            "statId": "hp",
+            "risk": "LOW"
+          },
+          {
+            "text": "Follow the scent trail toward her nest",
+            "approach": "CREATIVE",
+            "statId": "paintball",
+            "risk": "MEDIUM"
+          }
+        ],
+        "sfx": "danger",
+        "audioModulation": {
+          "tension": 0.8,
+          "tempoDelta": 12
+        },
+        "sprite": {
+          "name": "Cliff Rockfall",
+          "archetype": "nature",
+          "palette": {
+            "A": "#14110f",
+            "B": "#6b5a48",
+            "C": "#a89880",
+            "D": "#3a2a1a"
+          },
+          "half": [
+            "........",
+            "...A.A.A",
+            "...AAAAA",
+            "...ABBBB",
+            "...ABCBB",
+            "...ABBBB",
+            "...ABBBB",
+            "...ABCBB",
+            "...ABBBB",
+            "..AABBBB",
+            ".ABBBBBB",
+            ".ABBBBDD",
+            ".ABBBBDD",
+            ".ABBBBDD",
+            ".AAAAAAA",
+            "........"
+          ]
+        }
+      }
+    },
+    {
+      "turnIndex": 3,
+      "chapterIndex": 1,
+      "chapterTurn": 3,
+      "playerAction": {
+        "text": "Chase her and strike the injured wing",
+        "approach": "BOLD",
+        "statId": "sharpness",
+        "risk": "MEDIUM",
+        "isFreeText": false
+      },
+      "engine": {
+        "roll": 2,
+        "modifier": 2,
+        "dc": 12,
+        "outcome": "FAIL",
+        "fumble": false,
+        "statDeltas": [
+          {
+            "id": "sharpness",
+            "delta": -12,
+            "reason": "primary"
+          },
+          {
+            "id": "paintball",
+            "delta": -6,
+            "reason": "secondary"
+          }
+        ],
+        "progressDelta": 0,
+        "chapterProgress": 33,
+        "crisis": false,
+        "status": "IN_PROGRESS"
+      },
+      "response": {
+        "narration": "You lunge at the torn wing, but the blade bites bone at a bad angle and skids off with a shower of sparks. The Rathian wheels away into the mist, leaving you with a dulled edge and an aching wrist. The steppe falls quiet, and her scent drifts north toward the nest cliffs.",
+        "milestone": "Blade glanced off and she fled north",
+        "sideEffect": null,
+        "nextActions": [
+          {
+            "text": "Sharpen the blade before moving on",
+            "approach": "TACTICAL",
+            "statId": "sharpness",
+            "risk": "LOW"
+          },
+          {
+            "text": "Sprint north before the scent fades",
+            "approach": "BOLD",
+            "statId": "paintball",
+            "risk": "MEDIUM"
+          },
+          {
+            "text": "Set a decoy carcass to lure her back",
+            "approach": "CREATIVE",
+            "statId": "wyvern_rage",
+            "risk": "HIGH"
+          }
+        ],
+        "sfx": "hit",
+        "audioModulation": {
+          "tension": 0.5,
+          "tempoDelta": -4
+        },
+        "sprite": {
+          "name": "Dulled Great Sword",
+          "archetype": "weapon",
+          "palette": {
+            "A": "#101018",
+            "B": "#8b9bb4",
+            "C": "#c0d8ff",
+            "D": "#5a3a1a"
+          },
+          "half": [
+            "........",
+            ".......A",
+            "......AB",
+            "......AB",
+            "......AB",
+            "......AB",
+            "......AB",
+            "......AB",
+            "......AB",
+            "....AAAC",
+            "....ACCC",
+            "......AD",
+            "......AD",
+            "......AD",
+            ".......A",
+            "........"
+          ]
+        }
+      }
     }
-  }
+  ]
 }

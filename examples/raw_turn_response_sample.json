@@ -1,59 +1,56 @@
 {
-  "narration": "You raise both arms to the sky. 60,000 voices thunder in unison with clapping drums. The sonic vibration shakes the Cyborg Azzurri defense, paralyzing their midfield radar. A stray clearance falls right at your cleats.",
-  "statDeltas": [
-    {
-      "id": "morale",
-      "delta": 10,
-      "reason": "Stadium unison reaches deafening decibels (+10 Morale)"
-    },
-    {
-      "id": "hype",
-      "delta": 15,
-      "reason": "Crowd pressure destabilizes opposing defensive formation (+15 Hype)"
-    },
-    {
-      "id": "stamina",
-      "delta": -5,
-      "reason": "Passionate chanting and gesturing drains breath (-5 Stamina)"
-    }
-  ],
-  "status": "IN_PROGRESS",
-  "sprite": {
-    "name": "Sonic Clapping Shockwave",
-    "palette": {
-      ".": "TRANSPARENT",
-      "A": "#110b1a",
-      "B": "#ff3838",
-      "C": "#ffffff",
-      "D": "#ffcc00"
-    },
-    "matrix": [
-      "......AAAA......",
-      "....AADDDDAA....",
-      "...ADDCCCCDDA...",
-      "..ADDCAAAACDDA..",
-      ".ADDCAABBAACDDA.",
-      ".ADCAABBBBAACDA.",
-      "ADCAABCCCCBAACDA",
-      "ADCAABCCCCBAACDA",
-      ".ADCAABBBBAACDA.",
-      ".ADDCAABBAACDDA.",
-      "..ADDCAAAACDDA..",
-      "...ADDCCCCDDA...",
-      "....AADDDDAA....",
-      "......AAAA......",
-      "................",
-      "................"
-    ]
-  },
+  "narration": "You explode down the left touchline, legs burning with spicy fuel. Two chrome defenders lunge and miss as you skip past their sliding tackles. Your cross curls into the box like a red comet, and the stadium rises as one, sixty thousand voices roaring your name into the night sky.",
+  "milestone": "Beat two cyborg defenders down the left flank",
+  "sideEffect": null,
   "nextActions": [
-    "Volley the loose ball towards the top-right corner with knuckleball spin",
-    "Feint a shot and chip an alley-oop pass to the towering header specialist",
-    "Perform a celebratory knee slide to drive the crowd even crazier"
+    {
+      "text": "Sprint into the box for the rebound",
+      "approach": "BOLD",
+      "statId": "stamina",
+      "risk": "MEDIUM"
+    },
+    {
+      "text": "Hold position and read the keeper's angle",
+      "approach": "TACTICAL",
+      "statId": "hype",
+      "risk": "LOW"
+    },
+    {
+      "text": "Fake a cramp to bait a careless tackle",
+      "approach": "CREATIVE",
+      "statId": "caution",
+      "risk": "HIGH"
+    }
   ],
   "sfx": "powerup",
   "audioModulation": {
-    "tension": 0.65,
+    "tension": 0.45,
     "tempoDelta": 6
+  },
+  "sprite": {
+    "name": "Curling Red Cross",
+    "archetype": "ball",
+    "palette": {
+      "A": "#101018",
+      "B": "#f2f0e5"
+    },
+    "half": [
+      "........",
+      "........",
+      ".....AAA",
+      "...AABBB",
+      "..ABBBBA",
+      "..ABBBAA",
+      ".ABBBBAA",
+      ".ABBBBBA",
+      ".ABBBBBB",
+      ".ABAABBB",
+      ".ABAABBB",
+      "..ABBBBB",
+      "..ABBBBB",
+      "...AABBB",
+      ".....AAA",
+      "........"
+    ]
   }
 }

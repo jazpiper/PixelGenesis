@@ -1,86 +1,111 @@
 {
   "worldTitle": "2002 붉은악마: 운명의 연장전",
   "theme": "스포츠 판타지 / 열혈 애국 에포크",
-  "objective": "2002년 월드컵 결승에서 외계 사이보그 군단을 붉은 함성과 투혼으로 꺾고 은하 챔피언에 등극하라.",
-  "failCondition": "붉은악마 사기가 0으로 떨어지거나, 심판 경고가 100에 도달하여 몰수패를 당할 때.",
+  "objective": "세 번의 은하 경기에서 사이보그 아주리 군단을 꺾고 은하 챔피언컵을 들어 올려라.",
+  "failCondition": "붉은악마 사기가 0이 되거나 심판 경고도가 100에 도달해 몰수패를 당할 때.",
   "stats": [
     {
       "id": "morale",
       "name": "붉은악마 사기",
-      "value": 85,
-      "min": 0,
-      "max": 100,
+      "value": 80,
+      "failAt": "min",
       "dangerThreshold": 20
     },
     {
       "id": "stamina",
       "name": "불닭 지구력",
       "value": 75,
-      "min": 0,
-      "max": 100,
+      "failAt": "min",
       "dangerThreshold": 15
     },
     {
       "id": "shout_gauge",
       "name": "함성 게이지",
       "value": 60,
-      "min": 0,
-      "max": 100,
+      "failAt": "min",
       "dangerThreshold": 10
     },
     {
       "id": "ref_caution",
       "name": "심판 경고도",
-      "value": 15,
-      "min": 0,
-      "max": 100,
+      "value": 20,
+      "failAt": "max",
       "dangerThreshold": 85
     }
   ],
   "hero": {
     "name": "캡틴 지성",
     "title": "산소탱크 엔진",
-    "perk": "무한 압박: 위기 상황에서 지치지 않고 불닭 지구력을 5 회복한다."
+    "perk": "무한 압박: 지구력 판정에 강하다.",
+    "perkStatId": "stamina"
   },
-  "prologue": "2002년 상암벌, 6만 붉은악마의 함성이 대지를 뒤흔듭니다. 사이보그 아주리 군단과의 운명을 가를 4강전 후반 추가시간, 붉은 섬광이 그라운드를 가르고 왼쪽 측면에서 황금빛 찬스가 열립니다.",
-  "openingActions": [
-    "폭발적인 스피드로 측면을 돌파하여 문전으로 크로스를 올린다",
-    "벤치로 달려가 불타는 매운 컵라면 국물을 들이켜고 스태미나를 폭발시킨다",
-    "양팔을 들어 6만 관중과 함께 천둥 같은 '대~한~민~국' 박수를 지휘한다"
-  ],
-  "initialSprite": {
-    "name": "붉은악마 도깨비 엠블럼",
-    "palette": {
-      ".": "TRANSPARENT",
-      "A": "#0c0b10",
-      "B": "#b81414",
-      "C": "#ff3838",
-      "D": "#ffd700",
-      "E": "#ffffff"
+  "chapters": [
+    {
+      "title": "4강전의 천둥",
+      "goal": "종료 휘슬 전에 아주리 수비벽을 무너뜨려라."
     },
-    "matrix": [
-      "....A......A....",
-      "...ABA....ABA...",
-      "...ACCA..ACCA...",
-      "....ACCBCCA.....",
-      "...ACCCCCCCCA...",
-      "..ACCCCCCCCCA...",
-      "..ACCEACCAECA...",
-      "..ACCEACCAECA...",
-      "..ACCCCCCCCCA...",
-      "..ACCDDDDCCA....",
-      "...ACDCCCCDA....",
-      "....ACCCCA......",
-      ".....ACCA.......",
-      "....ABCCBA......",
-      "...ABCA.ACBA....",
-      "...AA.....AA...."
-    ]
-  },
+    {
+      "title": "궤도 위의 결승",
+      "goal": "무중력 결승전에서 사이보그 주장을 상대로 버텨라."
+    },
+    {
+      "title": "골든골",
+      "goal": "은하 전체에 울려 퍼질 골든골을 터뜨려라."
+    }
+  ],
+  "prologue": "2002년 상암벌, 6만 붉은악마의 함성이 대지를 뒤흔듭니다. 사이보그 아주리 군단과의 4강전 추가시간, 왼쪽 측면에 황금빛 공간이 열립니다.",
+  "openingActions": [
+    {
+      "text": "폭발적인 스피드로 측면을 돌파해 크로스를 올린다",
+      "approach": "BOLD",
+      "statId": "stamina",
+      "risk": "HIGH"
+    },
+    {
+      "text": "미드필더에게 신호를 보내 전방 압박을 지시한다",
+      "approach": "TACTICAL",
+      "statId": "ref_caution",
+      "risk": "LOW"
+    },
+    {
+      "text": "양팔을 들어 '대~한민국' 박수를 지휘한다",
+      "approach": "CREATIVE",
+      "statId": "shout_gauge",
+      "risk": "MEDIUM"
+    }
+  ],
   "audioTheme": {
     "mood": "상암벌 붉은 함성과 투혼",
     "bpm": 132,
     "scale": "heroic_major",
     "leadInstrument": "square_lead"
+  },
+  "initialSprite": {
+    "name": "붉은악마 도깨비 엠블럼",
+    "archetype": "emblem",
+    "palette": {
+      "A": "#0c0b10",
+      "B": "#b81414",
+      "C": "#ff3838",
+      "D": "#ffd700"
+    },
+    "half": [
+      "........",
+      "...A....",
+      "...AB...",
+      "....AB..",
+      "...ABBBB",
+      "..ABBBBB",
+      "..ABCABB",
+      "..ABCABB",
+      "..ABBBBB",
+      "..ABBDDD",
+      "...ABDBB",
+      "....ABBB",
+      ".....ABB",
+      "....ABBB",
+      "...ABA.A",
+      "...AA..."
+    ]
   }
 }
