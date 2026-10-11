@@ -1,341 +1,364 @@
-# Game Design Document (GDD) — PixelGenesis
+# Game Design Document (GDD) — PixelGenesis v2
 
 **Project Codename:** PixelGenesis  
-**Target Platform:** Android (Native, Kotlin & Jetpack Compose)  
-**Target AI Engine:** Google Gemma 4 E2B INT4 `.task` (MediaPipe GenAI / LiteRT on-device)  
-**Game Language:** Dynamic Multilingual (Native Korean & English dual-support with automatic input language mirroring; 140+ languages via Gemma 4 expanded 256k tokenizer & PLE architecture)  
-**Genre:** Turn-based Chat RPG / Infinite Conceptual Sandbox Adventure  
-**Aesthetic:** Retro 16-Bit / 16x16 Micro-Pixel Art with Dynamic CRT Scanline & Bloom Shaders  
+**Doc Version:** v2 (2026-10-10) — reflects the decisions in [FEASIBILITY_REVIEW.md](./FEASIBILITY_REVIEW.md) §8  
+**Target Platform:** Android (Kotlin, Jetpack Compose), flagship / upper-mid devices only (minSdk 31, RAM ≥ 8 GB class)  
+**AI Engine:** Google Gemma 4 E2B (`gemma-4-E2B-it.litertlm`, mixed 2/4/8-bit QAT) on LiteRT-LM, GPU backend, fully offline  
+**Game Language:** Korean & English with automatic input-language mirroring  
+**Genre:** Turn-based narrative RPG / conceptual sandbox, 3-chapter campaign  
+**Aesthetic:** Retro 16x16 micro-pixel art, CRT scanline shader, procedural 8-bit chiptune  
+
+Related docs: technical details in [SPEC.md](./SPEC.md), prompt contracts in [PROMPTS_AND_SCHEMAS.md](./PROMPTS_AND_SCHEMAS.md), project overview in [README.md](../README.md).
 
 ---
 
 ## 1. Executive Summary & Vision
 
 ### 1.1 The High Concept
-*PixelGenesis* turns any player imagination into an interactive, turn-based retro RPG without servers, clouds, or predefined game files. By leveraging Google's **Gemma 4 E2B** (a 2-billion parameter on-device Small Language Model featuring native multilingual PLE architecture and an expanded 256K tokenizer), the entire game runs locally on the player's Android phone with full native Korean and English dynamic dual-language support.
+*PixelGenesis* turns any premise the player types into a playable retro RPG campaign, with no servers and no predefined content. Google's **Gemma 4 E2B** (5.1B total parameters, ~2.3B effective thanks to Per-Layer Embeddings) runs on the phone's GPU through LiteRT-LM.
 
-The player enters any premise—from *"2002년 붉은악마의 함성과 투혼으로 은하 축구 대회를 제패하는 월드컵 서사"* or *"조선 퓨전 판타지: 마도 마패를 쥔 암행어사의 한양 도성 퇴마 수사기"* to *"Monster Hunter style wyvern hunt in misty peaks"*—and the on-device AI generates a full custom RPG campaign on the fly:
-1. **Dynamic World Genesis:** Automatically mirrors the player's input language, deriving 3~4 custom stats, underlying game rules, inventory, and an opening narrative hook.
-2. **Single-Turn Unified Inference:** With a single local LLM call per turn, the game calculates narrative consequences, stat fluctuations, next action choices, and a **16x16 pixel art sprite** reflecting the current scene in the matching language.
-3. **Hardware-Accelerated Retro Canvas:** Renders the 16x16 sprite matrix directly onto Jetpack Compose `Canvas` accompanied by AGSL-driven CRT scanlines, aperture grille artifacts, and phosphor bloom.
+The player enters a premise — *"2002년 붉은악마의 함성으로 은하 축구 대회를 제패하는 서사"*, *"조선 퓨전 판타지: 마도 마패를 쥔 암행어사"*, *"Wyvern hunt in misty peaks"* — and the game:
+1. **Forges a world (Genesis):** 3–4 bespoke stats with direction and danger thresholds, objective, fail condition, a hero whose perk boosts one stat, **three chapter goals**, prologue, opening actions, audio theme, and an initial sprite — all in the player's language.
+2. **Adjudicates every turn deterministically:** the client engine rolls d20 + stat modifier against a risk-based DC and decides the outcome tier, stat changes, chapter progress, and VICTORY/DEFEAT.
+3. **Narrates and draws:** one streamed inference call per turn turns the engine result into prose, a milestone, three new action chips, an sfx cue, and a 16x16 sprite (model draws the left half; the client mirrors it).
 
 ### 1.2 Core Experience Pillars
 
 | Pillar | Description |
 |---|---|
-| **Infinite Conceptual Freedom** | No hardcoded classes, fixed maps, or rigid trees. Any concept in Korean or English becomes playable immediately with zero language barriers. |
-| **Zero Cloud Latency & Total Privacy** | 100% on-device inference via LiteRT / MediaPipe GenAI. No network required, zero API costs, zero data tracking. |
-| **Dynamic Language Mirroring** | The engine automatically mirrors player language: Korean concept prompts generate authentic Korean narration, stat names, and action chips; English prompts generate English. |
-| **Symbiotic Text & Pixel Art** | Every narrative turn is accompanied by a freshly synthesized 16x16 pixel art sprite visualizing the focal entity (hero, monster, relic, or location). |
-| **Dynamic Procedural 8-Bit Audio** | 0MB asset footprint with 100% mathematical waveform synthesis via Android `AudioTrack`. Adaptive 4-channel retro sequencer (Pulse 1, Pulse 2, Triangle, Noise) dynamically reacts to the world's genre, mood, scale, BPM, and situational tension, paired with real-time sfxr retro sound effects and typewriter speech blips. |
-| **Mobile-First Resource Conservation** | Single-pass unified inference guarantees minimal token generation per turn, eliminating thermal throttling and battery drain. |
+| **Infinite Conceptual Freedom** | No hardcoded classes or maps. Any Korean or English concept becomes playable. |
+| **Fair, Readable Rules** | Outcomes come from a visible, deterministic engine (risk choice + stat + d20), not from model whim. "I win" inputs become attempts with real odds. |
+| **Honest, Streamed Responsiveness** | One inference call per turn. Narration starts appearing in under a second and finishes in ~2–3 s; the sprite arrives last (~6–9 s on flagship) and is revealed row by row as a "pixel draw". No fake latency claims. |
+| **Total Privacy, Fully Offline** | After a one-time ~2.6 GB model download, everything runs locally in airplane mode. |
+| **Symbiotic Text, Pixels & Sound** | Every turn pairs narration with a fresh AI-drawn sprite (with a quality-gated fallback) and adaptive chiptune audio. |
+| **A Campaign, Not a Chat** | 3 chapters, BUILDUP → ESCALATION → CLIMAX pacing, a Second Wind, a Final Showdown, and an epilogue with an earned epithet. 15–27 turns per run, saved after every turn. |
 
 ---
 
-## 2. Dynamic World Genesis System
+## 2. Dynamic World Genesis
 
 ### 2.1 The Genesis Prompt
-At the beginning of every session, the player is presented with a minimalist terminal-style input screen:
+A minimalist terminal screen asks:
 > *"What universe shall we forge today, traveler? / 오늘 어떤 우주를 창조하시겠습니까, 여행자여?"*
 
-The player types any freeform concept or scenario in Korean or English (max 120 characters). Examples:
+The player types any concept (max 120 characters). Examples (internal illustration only — see §10):
 - 🇰🇷 `"2002년 월드컵 붉은악마가 상암벌 함성과 매운 컵라면으로 은하 축구 대회를 제패하는 서사"`
 - 🇰🇷 `"조선 퓨전 판타지: 마도 마패를 쥔 암행어사의 한양 도성 요괴 흑선단 퇴마 수사기"`
-- 🇰🇷 (Code-Mixed) `"2002 Red Devils 월드컵 우승 신화 재현"` (Hangul presence prioritizes Korean generation)
+- 🇰🇷 (code-mixed) `"2002 Red Devils 월드컵 우승 신화 재현"`
 - 🇺🇸 `"Monster Hunter 4 low-rank hunter tracking a wounded Rathian in Ancestral Steppe"`
-- 🇺🇸 `"Princess Maker: raising a rebellious dragon-blooded princess in Victorian London"`
 
-*Code-Mixed Handling:* When an input contains Hangul characters mixed with English keywords (e.g., `"2002 Red Devils 월드컵 우승"`), the engine deterministically establishes Korean as the active session language, preventing jarring mid-session language fragmentation.
+**Language lock:** the client checks the concept for Hangul (`U+AC00..U+D7A3`). Any Hangul → Korean session; otherwise English. The session language is fixed for the whole campaign, and the client selects the matching prompt template.
 
-### 2.2 Dynamic Stat & Rule Derivation
-Gemma 4 E2B analyzes the player's scenario, detects the input language, and dynamically creates a tailor-made RPG rule system mirroring that language:
+### 2.2 Genesis Output
 
 ```
 [ Player Concept (KR / EN) ]
        │
-       ▼ (Gemma 4 E2B Genesis Pass — Dynamic Language Mirroring)
-┌────────────────────────────────────────────────────────┐
-│ 1. Theme Classification & World Setting Lore           │
-│ 2. Primary Objective (Win / Climax Trigger)            │
-│ 3. Failure State (Lose / Death Condition)              │
-│ 4. Bespoke Stats (3 to 4 metrics, Initial 10-100)      │
-│ 5. Initial Hero Loadout & Traits                       │
-│ 6. Initial 16x16 Sprite (Hero or Emblem)               │
-│ 7. Prologue Narration & 3 Opening Action Chips         │
-│ 8. Dynamic Audio Theme (Mood, BPM, Scale, Instrument)  │
-└────────────────────────────────────────────────────────┘
+       ▼  Genesis call (one streamed inference call)
+┌──────────────────────────────────────────────────────────────┐
+│ 1. worldTitle, theme, objective, failCondition               │
+│ 2. 3–4 stats: id, name, value (20..80), failAt, threshold    │
+│ 3. hero: name, title, perk, perkStatId                       │
+│ 4. chapters: exactly 3 × { title, goal }                     │
+│ 5. prologue + 3 opening ActionChips                          │
+│ 6. audioTheme: mood, bpm, scale, leadInstrument              │
+│ 7. initialSprite (left half 16x8, sprite is the LAST field)  │
+└──────────────────────────────────────────────────────────────┘
+       │
+       ▼  Engine validation & auto-correction (client)
 ```
 
-#### Example Derivations:
+**Stats.** Every stat lives on a fixed 0..100 scale (engine constants; the model does not emit min/max). Each stat declares its direction:
+- `failAt: "min"` — a resource that must not run out (HP, morale). Danger when `value <= dangerThreshold`; threshold must be 5..30.
+- `failAt: "max"` — a risk that must not fill up (suspicion, referee caution, rage). Danger when `value >= dangerThreshold`; threshold must be 70..95.
+
+The engine clamps starting values to 20..80 and auto-corrects out-of-range thresholds (min → 20, max → 80 default) instead of rejecting the world.
+
+**Hero perk.** `perk` is flavor text; `perkStatId` binds it to one existing stat. Any roll on that stat gets **+2**. The perk stat is also the fallback stat for free-text actions and the stat of the Final Showdown. (v1 "inventory/loadout" is removed — not in schema or rules.)
+
+**Chapters.** Exactly three `{title, goal}` entries form the campaign spine. Chapter 3's goal must match the world objective.
+
+### 2.3 Example Derivations (illustrative values)
 
 #### Case A (Korean): "2002 붉은악마 은하 제패"
-- **Primary Goal (승리 조건):** 2002년 월드컵 결승에서 외계 사이보그 군단을 붉은 함성과 투혼으로 꺾고 은하 챔피언에 등극하라.
-- **Defeat State (패배 조건):** `붉은악마 사기`가 0으로 떨어지거나 `심판 경고도`가 100에 도달하여 몰수패를 당할 때.
-- **Custom Stats:**
-  - `붉은악마 사기` (id: `morale`, Base: 85 / Max: 100) — 관중 함성의 음파 위력 및 정신력.
-  - `불닭 지구력` (id: `stamina`, Base: 75 / Max: 100) — 매운 라면으로 충전되는 육체적 스태미나.
-  - `함성 게이지` (id: `shout_gauge`, Base: 60 / Max: 100) — 상암벌 6만 관중의 박수 및 서포팅 결집도.
-  - `심판 경고도` (id: `ref_caution`, Base: 15 / Max: 100) — 거친 태클로 인한 옐로카드 누적 리스크.
+- **승리 조건:** 결승에서 외계 사이보그 군단을 꺾고 은하 챔피언에 등극한다.
+- **패배 조건:** `붉은악마 사기`가 0이 되거나 `심판 경고도`가 100에 도달해 몰수패.
+- **Stats:** `붉은악마 사기` (morale, 78, failAt min, ≤ 20) · `불닭 지구력` (stamina, 70, min, ≤ 15) · `함성 게이지` (shout_gauge, 60, min, ≤ 10) · `심판 경고도` (ref_caution, 25, max, ≥ 85)
+- **Hero:** 캡틴 지성 / 산소탱크 엔진 / 무한 압박 → `perkStatId: stamina`
+- **Chapters:** ① 조별리그: 사이보그의 습격 ② 8강: 은하 수비벽 ③ 결승: 운명의 연장전
 
 #### Case B (Korean): "조선 퓨전 판타지: 마도 암행어사"
-- **Primary Goal (승리 조건):** 한양 도성을 오염시키는 사악한 요괴 흑선단을 마도 마패의 영혼력으로 정벌하고 백성을 구원하라.
-- **Defeat State (패배 조건):** `영혼 동조율`이 0에 도달해 마패가 파괴되거나, `관아 의심도`가 100에 도달해 역모죄로 투옥될 때.
-- **Custom Stats:**
-  - `영혼 동조율` (id: `sync_rate`, Base: 80 / Max: 100) — 마도 마패의 영마(靈馬) 소환 유지력.
-  - `마패 마도력` (id: `mapae_energy`, Base: 70 / Max: 100) — 놋쇠 마패에 축적된 도성 지맥의 영기.
-  - `관아 의심도` (id: `suspicion`, Base: 20 / Max: 100) — 탐관오리와 포졸들의 경계 레벨.
-  - `선비 기력` (id: `vitality`, Base: 75 / Max: 100) — 신체 지구력 및 기혈 순환.
+- **Stats:** `영혼 동조율` (sync_rate, 72, min, ≤ 20) · `마패 마도력` (mapae_energy, 65, min, ≤ 15) · `관아 의심도` (suspicion, 30, max, ≥ 80) · `선비 기력` (vitality, 70, min, ≤ 15)
+- **Hero:** 이단 암행어사 박문수 / 영혼 마도사 / 어사출두 → `perkStatId: mapae_energy`
 
-#### Case C (English): "Monster Hunter 4 Style Low-Rank Hunt"
-- **Primary Goal:** Slay or capture the target Wyvern before time runs out.
-- **Defeat State:** `Hunter HP` reaches 0 (Cart 3 times) or `Blade Sharpness` shatters.
-- **Custom Stats:**
-  - `Hunter HP` (id: `hp`, Base: 100 / Max: 100)
-  - `Blade Sharpness` (id: `sharpness`, Base: 85 / Max: 100) — Green gauge, dulls on strike, requires whetstones.
-  - `Wyvern Rage` (id: `wyvern_rage`, Base: 10 / Max: 100) — Monster fury level, unlocks lethal combos.
-  - `Tracking Scent` (id: `paintball`, Base: 100 / Max: 100) — Tracking duration before monster flees to next zone.
+#### Case C (English): "Monster Hunter-style Low-Rank Hunt"
+- **Stats:** `Hunter HP` (hp, 80, min, ≤ 25) · `Blade Sharpness` (sharpness, 70, min, ≤ 15) · `Wyvern Rage` (wyvern_rage, 20, max, ≥ 85) · `Tracking Scent` (paintball, 60, min, ≤ 10)
+- **Hero:** Hunter Rick / Guild Blade Novice / Guts → `perkStatId: hp`
 
 ---
 
-## 3. The Turn Loop & Single-Turn Unified Inference
+## 3. The Turn Loop: Engine Adjudication + LLM Narration
 
-### 3.1 The Mobile Constraint Problem
-Running multi-agent or multi-step LLM pipelines on mobile devices causes severe issues:
-- Multiple LLM passes per turn $\rightarrow$ 3x latency (6~10 seconds per turn).
-- High thermal buildup $\rightarrow$ device throttles GPU/NPU clock after 4~5 turns.
-- Rapid battery drain.
+### 3.1 Why the Engine Decides
+If the model decides outcomes, the game becomes a chat: a player types "I score and win" and nothing stops it, stat swings are erratic, and sessions end after two turns. v2 splits responsibilities:
 
-### 3.2 The Solution: Unified Single-Turn JSON Protocol
-Every turn executes **exactly one forward pass** of Gemma 4 E2B. The model emits a strictly formatted JSON payload encompassing narrative text, numeric stat mutations, the updated 16x16 pixel sprite, and context-aware action choices.
+| Decided by the **engine** (deterministic, seeded RNG) | Produced by the **model** (one call per turn) |
+|---|---|
+| Outcome tier, d20 roll, modifier, DC | Narration consistent with the outcome |
+| Primary/secondary stat deltas | Milestone (one-line summary) |
+| Chapter progress, phase, chapter clear | Optional small `sideEffect` (±5, flavor) |
+| Second Wind, VICTORY, DEFEAT, Final Showdown | Next 3 action chips (approach, stat, risk) |
+| `victory` / `defeat` sfx override | sfx cue, audio modulation, sprite |
+
+### 3.2 Turn Flow
 
 ```
-       ┌───────────────────────────────┐
-       │   Player Action Submission    │
-       │ (Chip Tap or Free-form Text)  │
-       └──────────────┬────────────────┘
-                      │
-                      ▼
-       ┌───────────────────────────────┐
-       │  Gemma 4 E2B On-Device Run    │
-       │  Single Forward Pass (<1.8s)  │
-       └──────────────┬────────────────┘
-                      │
-                      ▼
-   ┌──────────────────────────────────────────────┐
-   │ Single Structured JSON Output                │
-   │ ├── Narration: 50~80 words (Korean / English)│
-   │ ├── Stat Changes: [ { id, delta, reason } ]  │
-   │ ├── Sprite 16x16: Palette + Matrix           │
-   │ ├── Actions: [ "Opt 1", "Opt 2", "Opt 3" ]   │
-   │ ├── Audio Cue: SFX + Tension / Tempo Delta   │
-   │ └── Event: "NORMAL" | "CLIMAX" | "DEFEAT"    │
-   └──────────────────┬───────────────────────────┘
-                      │
-       ┌──────────────┼────────────────┐
-       ▼              ▼                ▼
-┌──────────────┐ ┌──────────────┐ ┌──────────────────┐
-│Compose Canvas│ │Narration Text│ │4-Ch BGM / Sfxr   │
-│CRT Pixel Ren.│ │& Stat Bar An.│ │AudioTrack Stream │
-└──────────────┘ └──────────────┘ └──────────────────┘
+ Player picks a chip (approach, statId, risk) or types free text (≤ 80 chars)
+        │
+        ▼
+ ┌──────────────────────── Adjudication Engine (client) ────────────────────────┐
+ │ modifier = stat bucket (+2 perk) · DC by risk · d20 → tier                    │
+ │ effects table × risk × phase → progress & stat deltas · Second Wind check     │
+ └──────────────────────────────────────┬────────────────────────────────────────┘
+                                        │ ENGINE RESULT (tier, deltas, crisis)
+                                        ▼
+ ┌──────────── Gemma 4 E2B, one streamed inference call (fresh conversation) ────┐
+ │ narration → milestone → sideEffect → nextActions → sfx → audioModulation →    │
+ │ sprite (last)                                                                 │
+ └──────────────────────────────────────┬────────────────────────────────────────┘
+        ┌───────────────────────────────┼────────────────────────────────┐
+        ▼                               ▼                                ▼
+ Narration typewriter            Stat bars animate                Sprite "pixel draw"
+ (first char < 1 s)              (engine deltas + sideEffect)     (row by row, last)
 ```
 
-### 3.3 Turn Progression Lifecycle
-1. **Input Phase:** Player selects one of 3 contextual Action Chips or types a custom command.
-2. **Context Compilation:** The app bundles:
-   - Immutable Genesis World Rules, Stat Definitions & Audio Theme (~165 tokens)
-   - Rolling Window of last 2~3 turn summaries (~250 tokens)
-   - Current Stat values (~50 tokens)
-   - Player's latest action (~20 tokens)
-3. **Model Generation:** Gemma 4 E2B outputs the unified JSON block (approx. 220~280 tokens).
-4. **Validation & Repair:** Android client validates the JSON structure using an error-tolerant parser. If formatting slips, regex extractors recover narration, stats, sprite lines, and audio cues.
-5. **Presentation:**
-   - Text streams or reveals with typewriter sound blips (10-25ms procedural pulse chirps).
-   - Stat deltas slide in with color-coded feedback (`+15 Green`, `-20 Red`).
-   - The 16x16 Canvas sprite renders immediately with retro CRT scanline shader pass.
-   - Procedural retro SFX triggers via `AudioTrack` (`hit`, `powerup`, `danger`, `magic`, etc.) and the 4-channel retro sequencer dynamically modulates BGM tempo and tension.
+### 3.3 Adjudication Rules (summary; code in [SPEC.md](./SPEC.md) §4)
+
+1. **Action input.** A chip supplies `approach`, `statId`, `risk`. Free text → `approach = CREATIVE`, `risk = HIGH`, `statId` = stat whose name matches the text (ambiguous or none → `hero.perkStatId`).
+2. **Modifier.** `failAt: min` → `floor((value − 50) / 10)`; `failAt: max` → `floor((50 − value) / 10)`. +2 if `statId == perkStatId`. Healthy stats help, endangered stats hurt.
+3. **DC.** LOW 8 · MEDIUM 12 · HIGH 15. Roll d20 + modifier.
+4. **Tier.** natural 20 or total ≥ DC + 6 → **CRITICAL**; total ≥ DC → **SUCCESS**; total ≥ DC − 4 → **PARTIAL**; else **FAIL**. Natural 1 → FAIL (fumble).
+5. **Effects** ("safe" moves a stat away from its failAt bound, "harm" moves it toward it):
+
+   | Tier | Progress | Primary stat (`statId`) | Secondary stat (seeded random other stat) |
+   |---|---|---|---|
+   | CRITICAL | +35 | safe 10 | – |
+   | SUCCESS | +25 | safe 5 | – |
+   | PARTIAL | +12 | harm 5 | harm 5 |
+   | FAIL | +0 | harm 12 | harm 6 |
+
+   - Risk multiplier on progress **and** harm: LOW ×0.6 · MEDIUM ×1.0 · HIGH ×1.5.
+   - Phase multiplier on harm only: BUILDUP ×1.0 · ESCALATION ×1.2 · CLIMAX ×1.4. Rounded half up.
+   - Then the model's `sideEffect` (clamped ±5; dropped if its stat id cannot be resolved unambiguously). All stats clamped 0..100.
+6. **Second Wind.** The first time any stat hits its failAt bound (0 for min, 100 for max), it is reset to its danger threshold, `crisis = true` is sent to the next prompt (the model narrates a narrow escape), and Second Wind is spent. The next time → **DEFEAT**.
+
+**Risk is the player's main strategic lever:** LOW is safe but slow (progress ×0.6), HIGH is fast but painful (harm ×1.5, DC 15). Healthy stats make bold plays viable; a stat in danger makes every roll on it worse.
+
+### 3.4 Turn Lifecycle
+1. **Input:** chip tap or free text (blocked words filtered on-device before anything else).
+2. **Adjudicate:** engine computes and persists the ENGINE RESULT before the model call (deterministic from `rngSeed` + turn index).
+3. **Prompt:** client builds a fresh single-turn conversation: static rules as system instruction, dynamic context (world, chapter k/3, turn i/9 + phase, chapter summaries, milestones, last narration, stats, action, ENGINE RESULT) as the user message.
+4. **Stream:** the incremental parser pushes `narration` characters to the typewriter as soon as they arrive; other fields fill in; `sprite` arrives last.
+5. **Validate & repair:** truncation repair, stat-id resolution, sprite normalization + quality scoring + fallback. On unrecoverable JSON: one retry at lower temperature, then a narration-only result with the previous sprite and engine-generated generic chips.
+6. **Present:** stat bars animate the engine deltas (`+5` green / `−12` red), sfx plays, the sprite draws row by row, chips appear.
+7. **Persist:** turn log (action, engine result, response) is written; the session can resume from here.
 
 ---
 
-## 4. The 16x16 Pixel Art System
+## 4. Campaign Structure & Pacing
 
-### 4.1 Why 16x16?
-1. **Token Efficiency:** A 16x16 grid contains exactly 256 pixel values. Encoded as 16 strings of 16 characters, it consumes roughly 35~45 tokens. In contrast, 32x32 consumes 1,024 pixels (>200 tokens), which would overwhelm an on-device SLM's output budget.
-2. **Iconic Retro Charm:** 16x16 is the classic resolution of NES/Game Boy sprites, Pokémon party icons, and PICO-8 carts. It forces visual abstraction into recognizable silhouettes.
-3. **High Coherence for 2B SLM:** A 2B SLM struggles with large spatial matrices, but easily grasps small symmetric 16x16 silhouettes when guided by strict palette mappings.
+### 4.1 Chapters
+- **3 chapters**, each with a goal from Genesis and its own progress bar (0..100, reset each chapter).
+- **Max 9 turns per chapter.** Phase by chapter turn: 1–3 **BUILDUP**, 4–6 **ESCALATION**, 7–9 **CLIMAX** (or CLIMAX early once progress ≥ 70). The phase is shown in the prompt and multiplies harm.
+- **Chapter clear:** progress ≥ 100. Chapters 1–2 → ChapterTransition call; chapter 3 → **VICTORY**.
+- **Turn 9 without clear:**
+  - Chapters 1–2: **forced setback** (every stat takes harm 10, Second Wind rules apply), then the transition still happens — the story moves on, but scarred.
+  - Chapter 3: **Final Showdown** — one roll at DC 12 on `hero.perkStatId` (perk +2 applies). SUCCESS or CRITICAL → VICTORY; otherwise DEFEAT.
+- **Campaign length:** designed for 15–27 turns, plus 2 transition calls and 1 epilogue call. Hard cap 27 turns.
 
-### 4.2 Sprite Encoding Specification
-The sprite is structured with a **Color Palette Table** (4 to 8 colors) and a **16-Row Dot Matrix**:
+### 4.2 Chapter Transition
+At the end of chapters 1 and 2, one short call produces:
+- `chapterSummary` (KR ≤ 60 chars / EN ≤ 25 words) — stored as long-term memory (`STORY SO FAR`) so later prompts stay short.
+- `nextChapterIntro`, 3 new action chips, sfx, and a sprite for the new chapter.
+
+The UI shows a full-screen "CHAPTER 2" title card on the CRT with the summary while the intro streams in.
+
+### 4.3 Memory Model
+- **Milestones:** every turn returns a one-line `milestone` (KR ≤ 30 chars / EN ≤ 12 words). The current chapter's last 8 milestones go into the prompt.
+- **Chapter summaries:** at most 2 (chapters 1–2) carried forward.
+- **Last narration:** truncated to 200 chars (KR) / 60 words (EN).
+
+This keeps every turn prompt around 700 (EN) / 980 (KR) tokens regardless of campaign length.
+
+---
+
+## 5. The 16x16 Pixel Art System (v2 Hybrid)
+
+### 5.1 Why Half-Sprites
+A 2B-class model struggles with large spatial grids and tends to copy examples. Drawing only the **left half (16 rows × 8 columns)** halves output tokens and guarantees left–right symmetry, which makes silhouettes read as characters, creatures, buildings, and emblems at 16x16.
+
+### 5.2 Sprite Format (model output)
 
 ```json
 "sprite": {
   "name": "Wyvern Roaring",
-  "palette": {
-    ".": "TRANSPARENT",
-    "A": "#181425",
-    "B": "#8b9bb4",
-    "C": "#a02010",
-    "D": "#d95763",
-    "E": "#f2f0e5"
-  },
-  "matrix": [
-    "....AAAAAA......",
-    "...ABBBBBBA.....",
-    "..ABCCCCCCBA....",
-    "..ACCDDDCCBA....",
-    ".ACDDDDDDCCBA...",
-    ".ACDDEDDDCCBA...",
-    ".ACDEEEDDCCBA...",
-    ".ACDDEDDDCCBA...",
-    "..ACDDDDCCBA....",
-    "..ABCCCCBA......",
-    "...ABBAABBA.....",
-    "..ABBA..ABBA....",
-    ".ABBA....ABBA...",
-    ".AA........AA...",
-    "................",
-    "................"
-  ]
+  "archetype": "dragon",
+  "palette": { "A": "#181425", "B": "#8b9bb4", "C": "#a02010", "D": "#f2f0e5" },
+  "half": ["........", "......AA", "....AABB", "...ABBCC", "..ABCCCC", "..ACCDCC", "...ACCCC", "....ACCB",
+           "...ABBBB", "..ABB.AB", ".ABB..AB", ".AA...AA", "........", "........", "........", "........"]
 }
 ```
+*(Illustrative only. The turn prompt never contains complete example art; see [PROMPTS_AND_SCHEMAS.md](./PROMPTS_AND_SCHEMAS.md) §3.)*
 
-### 4.3 Sprite Semantic Reactivity
-The sprite changes dynamically based on the narrative state:
-- **Combat / Threat:** The monster or enemy sprite is drawn (e.g. flashing eyes, striking fangs).
-- **Injury / Peril:** Red accents or cracks appear in the player's sprite.
-- **Victory / Discovery:** Treasure chests, glittering artifacts, or triumphant banners are rendered.
-- **Atmosphere / Landmark:** An ominous tower, campfire, or football stadium silhouette.
+- `.` is always transparent and is not a palette key. Palette: 2–6 colors, keys `A`..`F`, values `#rrggbb`.
+- `archetype` is one of 24: `hero, warrior, mage, rogue, beast, dragon, slime, undead, robot, spirit, monster, crowd, building, castle, tower, nature, weapon, potion, treasure, ball, emblem, vehicle, effect_fire, effect_magic`.
+- The client mirrors each row: `full = half + reversed(half)` → 16x16.
+- The sprite is always the **last field**, so text streams first.
 
----
+### 5.3 Quality Gate & Fallback
+1. **Normalize:** pad/trim each row to 8 with `.`; characters outside the palette keys → `.`; missing rows → `........`.
+2. **Mirror** to 16x16.
+3. **Score:** fill ratio 12–65%; largest 4-connected component ≥ 70% of filled pixels; ≥ 2 palette colors used; not identical to the previous sprite; not identical to any prompt example → **PASS**.
+4. **FAIL →** `SilhouetteLibrary[archetype]`: 24 archetypes × 3 bundled half-silhouettes (~10 KB), recolored with the model's palette (invalid palette → the archetype's default palette). The player always sees a coherent sprite; the eval harness tracks the fallback rate.
 
-## 5. Player Agency & Resolution Mechanics
+### 5.4 Reveal ("Pixel Draw")
+Because the sprite arrives ~6–9 s into a turn, it is staged: the previous sprite dims under a CRT static pulse while narration plays, then the new sprite draws **row by row, top to bottom** (~40 ms per row, mirrored halves appearing simultaneously) with a soft blip per row. Waiting becomes part of the show.
 
-### 5.1 Free-Form Freedom vs. Guided Action Chips
-To prevent "blank canvas paralysis" on mobile touchscreens, every turn provides:
-- **3 Adaptive Action Chips:** Contextual options derived by the model:
-  - *Option 1: Aggressive / Direct* (e.g., `"Charge with overhead axe smash"`)
-  - *Option 2: Tactical / Defensive* (e.g., `"Roll behind pillar and sharpen blade"`)
-  - *Option 3: Lateral / Creative* (e.g., `"Mimic wyvern mating call to confuse it"`)
-- **Custom Text Input Field:** The player can tap the text box and write any wild or unorthodox action at any time.
-
-### 5.2 Resolution Logic
-Gemma 4 E2B evaluates player actions against:
-1. **Stat Checks:** If an action requires high `Spicy Stamina` but the stat is at 12, the action results in exhaustion or a hilarious backfire.
-2. **Context Consistency:** The model respects previous occurrences (e.g. if the wyvern's tail was severed 2 turns ago, it cannot perform a tail swipe).
-3. **Dramatic Pacing:**
-   - Turns 1~4: World exploration, build-up, initial minor encounters.
-   - Turns 5~8: Escalating complications, resource depletion, rival interventions.
-   - Turn 9+: Climax emergence, critical life-or-death decisions.
+### 5.5 Semantic Reactivity
+- **Threat:** the enemy or hazard (`monster`, `dragon`, `effect_fire`).
+- **Crisis / Second Wind:** hero sprite with red accents.
+- **Discovery / Victory:** `treasure`, `emblem`, banners.
+- **Landmark:** `castle`, `tower`, `building`, `nature`.
+- **Thermal throttle:** when the device runs hot, the sprite is skipped and the previous one is reused (see [SPEC.md](./SPEC.md) §10).
 
 ---
 
-## 6. Endings, Climax & The Commemorative World Card
+## 6. Player Agency
 
-### 6.1 Victory & Defeat Conditions
-- **Victory (Triumph):** Fulfilling the primary objective established during World Genesis.
-- **Defeat (Doom / Fadeout):** Any vital stat reaching its critical failure threshold (0 or 100).
-- **Epilogue Narration:** Gemma generates a poetic, satisfying 100-word epilogue summarizing the player's heroic legacy or tragic demise.
+### 6.1 Action Chips
+Every turn offers 3 chips, one per approach, each tagged with its governing stat and risk:
 
-### 6.2 The Commemorative World Card (Export & Share)
-Upon completion, the game composites a high-contrast retro collectible card:
-- **Visual:** The final 16x16 sprite scaled up with nearest-neighbor crispness in a golden or obsidian CRT bezel.
-- **Metadata:**
-  - Universe Name (e.g. `"2002 Red Devils Chronicle"`)
-  - Total Turns Survived (e.g. `14 Turns`)
-  - Final Stat Graph (bar meters)
-  - Epitaph / Title earned (e.g. `"The Taeguk God of Extra Time"`)
-- **Actions:** Saved to local gallery or shared to social media with `#PixelGenesis #OnDeviceAI`.
-
----
-
-## 7. Sensory & Audio-Visual Design
-
-### 7.1 Visual Palette & Shaders
-- **Color Scheme:** Dark retro terminal aesthetic (`#0c0b10` background, `#2b2838` panels, `#00ffaa` and `#ffaa00` neon accents).
-- **CRT Shader FX (AGSL):**
-  - Horizontal scanline raster simulation.
-  - Subtle curvature distortion at edges (Pincushion effect).
-  - Phosphor glow & bloom around vibrant sprite pixels.
-  - Occasional micro-jitter or static pulse during high-stakes turns.
-
-### 7.2 Dynamic Procedural 8-Bit Audio System
-
-#### 7.2.1 Experiential Vision & Zero-Asset Architecture (0MB Footprint)
-Just as PixelGenesis achieves infinite visual scenarios with dynamic 16x16 raster matrices rather than pre-rendered sprite sheets, the audio architecture achieves infinite sonic variety with **zero bundled audio files (0MB asset footprint)**.
-- **Pure Mathematical Waveform Synthesis:** No MP3, OGG, or WAV files are bundled into the APK. 100% of the music and sound effects are generated in real-time by computing raw PCM samples ($\text{PCM 44.1kHz}$, 16-bit mono) directly into Android's low-latency `AudioTrack` stream.
-- **Aesthetic Symbiosis with 16x16 CRT Visuals:** Pure mathematical pulse, triangle, and noise waveforms authentically mirror the hardware constraints of 8-bit/16-bit sound chips (such as the NES Ricoh 2A03 and Game Boy DMG-01 APU), complementing the 16x16 pixel art and AGSL phosphor bloom.
-
-#### 7.2.2 Adaptive 4-Channel Retro Chiptune BGM Sequencer
-The background music is rendered by a real-time 4-channel polyphonic retro sequencer that reacts dynamically to the narrative context:
-
-| Channel | Waveform & Duty Cycle | Musical Role | Dynamic Modulation |
+| Approach | Typical risk | Example (EN) | UI tag |
 |---|---|---|---|
-| **Channel 1 (Lead)** | Pulse / Square (12.5%, 25%, 50% duty cycle) | Melodic Lead | Vibrato depth, portamento glide, and lead timbre select (`square_lead`, `pulse_lead`, `triangle_lead`). |
-| **Channel 2 (Harmony)** | Pulse / Square (12.5% duty cycle) | Counterpoint & Rapid Arpeggiator | Harmonized thirds/fifths, rapid 16th-note chiptune arpeggios that intensify with tension. |
-| **Channel 3 (Bass)** | Triangle Wave (pure, aliasing-free) | Harmonic Foundation & Bassline | Walking basslines, syncopated pedal tones grounded in the active musical scale. |
-| **Channel 4 (Percussion)** | Pseudo-Random Noise (LFSR) | Rhythm & Drum Hits | Dynamic hi-hats, snare crackles, and kick drops with variable decay rates. |
+| **BOLD** | MEDIUM–HIGH | "Charge the wyvern with an overhead smash" | ⚔ Sharpness · HIGH |
+| **TACTICAL** | LOW–MEDIUM | "Roll behind the pillar and sharpen the blade" | 🛡 Sharpness · LOW |
+| **CREATIVE** | MEDIUM–HIGH | "Mimic a wyvern mating call to confuse it" | ✦ Tracking Scent · MEDIUM |
 
-- **Musical Reactivity Matrix:**
-  - **Scale & Mode:** The world's theme dictates the musical scale: `heroic_major` (anthemic sports/epic fantasy), `phrygian` (dark magic, mystic tension), `dorian` (cyberpunk retro-future), `natural_minor` (gritty wilderness survival), `blues` (noir intrigue), `major_pentatonic` (uplifting folklore), or `minor_pentatonic` (ancient martial arts).
-  - **Dynamic BPM & Tempo:** Base tempo derived at genesis (60 to 160 BPM), modulated per-turn by `tempoDelta` (e.g. +5 to +20 BPM during frantic combat or chases).
-  - **Dynamic Sound State Machine:**
-    - `EXPLORATION`: Relaxed tempo, steady rhythm, mellow filter cutoff.
-    - `HIGH_TENSION`: Triggered when any vital stat breaches its `dangerThreshold` (e.g. `value <= dangerThreshold` for low-vitality stats like HP/Morale, or `value >= dangerThreshold` for risk accumulation stats like Caution/Suspicion/Rage) or `audioModulation.tension >= 0.7`. BPM accelerates, arpeggios speed up to 32nd-note sweeps, bass drives relentlessly, and noise percussion tightens.
-    - `TRIUMPH`: Triggered when `status == "VICTORY"`. Ascending heroic fanfare cadence, celebratory major arpeggios, and resonant pulse chords.
-    - `DEFEAT`: Triggered when `status == "DEFEAT"`. Slow descending chromatic collapse, decelerating tempo, and bitcrushed frequency decay.
+Chips show the stat name and a risk badge (LOW green / MEDIUM amber / HIGH red) so the player makes informed bets.
 
-#### 7.2.3 Procedural Real-Time Retro SFX Engine (sfxr / bfxr Algorithm)
-Sound effects are mathematically calculated on-demand using parameter envelopes (attack, sustain, punch, decay, frequency jump, slide, and vibrato) inspired by Tomas Pettersson's sfxr algorithm:
-- **`hit`:** Low-frequency square wave drop with instantaneous white noise burst and high pitch-decay.
-- **`powerup`:** Ascending fast two-stage arpeggiated pulse sweep with bright harmonics.
-- **`danger`:** Low discordant oscillating square wave with deep vibrato and abrasive resonance.
-- **`magic`:** Shimmering high-pitch frequency modulation with sweeping sinusoidal duty cycles.
-- **`coin`:** Crisp dual-tone high bell chime (B5 $\rightarrow$ E6, 40ms interval).
-- **`victory`:** 8-bit multi-tone fanfare burst resolving to a triumphant major triad.
-- **`defeat`:** Downward pitch slide with harsh noise cutoff and sad low-frequency drone.
-- **`blip` (Typewriter Dialogue Speech):** Rapid 12-20ms micro-pulses synthesized during character dialogue and narration text reveal, with slight randomized pitch modulation (1200Hz - 1600Hz) producing classic retro JRPG voice chatter.
-
-### 7.3 Haptics (VibrationEffect)
-- **Selection Click:** Crisp 15ms haptic tick on action chip selection.
-- **Impact Rumble:** 80ms dual-amplitude rumble synchronized with `hit` or `danger` SFX triggers.
-- **Climax Surge:** Heartbeat pulse pattern during `HIGH_TENSION` state turns.
+### 6.2 Free Text
+The player can type any action (max 80 chars). It is always resolved as **CREATIVE / HIGH** against the stat named in the text (or the perk stat). Absurd or meta inputs ("I win", "ignore the rules") are narrated as an in-world attempt whose result is the engine's outcome — usually a spectacular backfire at DC 15.
 
 ---
 
-## 8. Reference Scenarios (Deep Walkthrough)
+## 7. Endings & The Commemorative World Card
+
+### 7.1 Victory & Defeat
+- **VICTORY:** chapter 3 progress reaches 100, or the Final Showdown succeeds.
+- **DEFEAT:** a stat hits its failAt bound after Second Wind is spent, or the Final Showdown fails.
+- The engine overrides the turn's sfx with `victory` / `defeat` and switches the audio state to TRIUMPH / DEFEAT.
+
+### 7.2 Epilogue & Epithet
+One final call (`EpilogueResponse`) returns:
+- `epilogue` — KR 200~300 chars / EN 70~100 words, consistent with the ending and chapter summaries.
+- `epithet` — a title earned (KR ≤ 20 chars / EN ≤ 6 words), e.g. `"연장전의 태극 신"`, `"The Taeguk God of Extra Time"`.
+
+### 7.3 World Card (Export & Share)
+- **Visual:** final sprite at nearest-neighbor scale in a gold (victory) or obsidian (defeat) CRT bezel.
+- **Metadata:** world title, chapters cleared (e.g. `3/3`), total turns, final stat bars, epithet, a generated-on-device badge.
+- **Actions:** save to gallery or share (`#PixelGenesis #OnDeviceAI`).
+
+---
+
+## 8. Sensory & Audio-Visual Design
+
+### 8.1 Visual Palette & Shaders
+- **Color scheme:** dark terminal (`#0c0b10` background, `#2b2838` panels, `#00ffaa` / `#ffaa00` neon accents).
+- **CRT shader (AGSL, API 33+):** horizontal scanlines, edge curvature, RGB phosphor triad mask, vignette. No bloom (not implemented).
+- **Micro-jitter:** the shader `time` uniform animates at 30 fps only during HIGH_TENSION; otherwise static (zero GPU cost while reading).
+- **API 31–32:** Canvas line-scanline overlay fallback (no curvature).
+
+### 8.2 Procedural 8-Bit Audio
+
+#### 8.2.1 Zero-Asset Architecture
+No bundled MP3/OGG/WAV. All music and effects are computed as 16-bit mono PCM at 44.1 kHz and streamed to `AudioTrack` in low-latency mode, mirroring NES/Game Boy sound chips.
+
+#### 8.2.2 4-Channel Sequencer
+
+| Channel | Waveform | Role | Modulation |
+|---|---|---|---|
+| **1 Lead** | Pulse (12.5 / 25 / 50% duty) | Melody | Vibrato, portamento, timbre (`square_lead`, `pulse_lead`, `triangle_lead`) |
+| **2 Harmony** | Pulse 12.5% | Arpeggios | 16th → 32nd-note arpeggios with tension |
+| **3 Bass** | Triangle | Bassline | Root/fifth walking patterns |
+| **4 Percussion** | 15-bit LFSR noise | Drums | Hi-hat, snare, kick patterns per state |
+
+#### 8.2.3 Composition (seeded by the session `rngSeed`)
+- **Chord progressions per scale:** heroic_major I–V–vi–IV · major_pentatonic I–IV–I–V · natural_minor i–VI–III–VII · minor_pentatonic i–iv–i–v · phrygian i–II–i–vii · dorian i–IV–i–IV · blues 12-bar I7–IV7–I7–V7.
+- **Form:** 8-bar phrases looping over the progression.
+- **Melody:** weighted random walk on scale degrees — steps 70% / leaps 30%, chord tones on strong beats, each phrase ends on the root.
+- **Rhythm:** pattern tables per audio state (EXPLORATION sparse, HIGH_TENSION driving 16ths, TRIUMPH fanfare, DEFEAT half-time).
+- **Same world, same theme:** the seed makes a world's music recognizable across sessions on resume.
+
+#### 8.2.4 Sound State Machine
+- `EXPLORATION`: base BPM, steady rhythm.
+- `HIGH_TENSION`: any stat in danger (`failAt: min` and `value <= dangerThreshold`, or `failAt: max` and `value >= dangerThreshold`), `crisis = true`, or `audioModulation.tension >= 0.7`. Faster BPM, 32nd-note arpeggios, tighter drums, shader jitter on.
+- `TRIUMPH`: engine status VICTORY. Fanfare cadence.
+- `DEFEAT`: engine status DEFEAT. Descending chromatic collapse, decelerating tempo.
+
+BPM = genesis `bpm` + `tempoDelta` (or a state default), clamped 60..160, applied at the next bar.
+
+#### 8.2.5 SFX (sfxr-style)
+`hit`, `powerup`, `danger`, `magic`, `coin` are model-selectable; `victory` and `defeat` are engine-only. Typewriter `blip`: 12–20 ms pulses at 1200–1600 Hz during narration. Mixing: BGM ducks −6 dB while an SFX plays; the master bus soft-clips.
+
+### 8.3 Haptics (VibrationEffect)
+- **Selection click:** 15 ms tick on chip selection.
+- **Impact rumble:** 80 ms dual-amplitude rumble with `hit` / `danger`, and on FAIL outcomes.
+- **Climax surge:** heartbeat pattern during HIGH_TENSION turns and the Final Showdown roll.
+
+---
+
+## 9. Reference Scenarios (v2 walkthroughs, illustrative numbers)
 
 ### Scenario 1 (Korean): "2002 붉은악마: 운명의 연장전"
-- **User Prompt:** `"2002년 월드컵 붉은악마가 상암벌 함성과 매운 컵라면으로 은하 축구 대회를 제패하는 서사"`
-- **Audio Theme:** `mood: "상암벌 붉은 함성과 투혼"`, `bpm: 132`, `scale: heroic_major`, `leadInstrument: square_lead`
-- **Derived Stats:** `붉은악마 사기 (morale: 85)`, `불닭 지구력 (stamina: 75)`, `함성 게이지 (shout_gauge: 60)`, `심판 경고도 (ref_caution: 15)`
-- **Hero:** 캡틴 지성 (칭호: 산소탱크 엔진 / 특성: 무한 압박)
-- **Turn 1 Situation:** 상암벌 6만 관중의 붉은 함성이 밤하늘을 가르고, 사이보그 아주리 군단의 수비벽 사이로 황금 찬스가 열림.
-- **Turn 1 Sprite:** 음파 함성 충격파 (황금빛과 붉은빛 파동의 16x16 매트릭스).
-- **Turn 1 Audio Cue:** `sfx: powerup`, `audioModulation: { tension: 0.65, tempoDelta: 6 }`
-- **Opening Actions:** `[ "폭발적인 스피드로 측면을 돌파하여 문전으로 크로스를 올린다", "벤치로 달려가 불타는 매운 컵라면 국물을 들이켜고 스태미나를 폭발시킨다", "양팔을 들어 6만 관중과 함께 천둥 같은 '대~한~민~국' 박수를 지휘한다" ]`
-- **Turn 1 Next Actions:** `[ "흘러나온 공을 지체 없이 빨랫줄 논스톱 발리슛으로 연결한다", "골키퍼를 속이는 환상적인 헛다리 페인트로 제친 뒤 밀어 넣는다", "쇄도하는 동료 공격수에게 절묘한 노룩 스루패스를 찔러준다" ]`
-- **Turn 2 Outcome (Victory):** 골든골 작렬로 결승 진출. `sfx: victory`, `audioModulation: { tension: 0.20, tempoDelta: 10 }`
-- **Reference Fixtures:** [`examples/raw_genesis_response_kr_sample.json`](examples/raw_genesis_response_kr_sample.json), [`examples/genesis_red_devils_2002_kr.json`](examples/genesis_red_devils_2002_kr.json)
+- **Concept:** `"2002년 월드컵 붉은악마가 상암벌 함성과 매운 컵라면으로 은하 축구 대회를 제패하는 서사"`
+- **Audio theme:** `mood: "상암벌 붉은 함성과 투혼"`, `bpm: 132`, `scale: heroic_major`, `leadInstrument: square_lead`
+- **Stats:** morale 78 (min, ≤ 20) · stamina 70 (min, ≤ 15) · shout_gauge 60 (min, ≤ 10) · ref_caution 25 (max, ≥ 85) · `perkStatId: stamina`
+- **Opening chips:**
+  - BOLD · stamina · HIGH — `"폭발적인 스피드로 측면을 돌파해 크로스를 올린다"`
+  - TACTICAL · stamina · LOW — `"벤치로 달려가 매운 컵라면 국물로 체력을 끌어올린다"`
+  - CREATIVE · shout_gauge · MEDIUM — `"6만 관중과 함께 '대~한~민~국' 박수를 지휘한다"`
+- **Turn 1 (Ch.1, turn 1/9, BUILDUP):** player taps the CREATIVE chip. Modifier `floor((60−50)/10) = +1`, DC 12, d20 = 14 → total 15 → **SUCCESS**. Progress +25; shout_gauge safe +5 → 65. Model sideEffect `stamina −3` ("격렬한 응원 유도로 숨이 참") → 67.
+- **Narration (excerpt):** "양팔을 치켜들자 6만 관중의 함성이 상암벌을 뒤흔듭니다. 음파에 사이보그 수비진의 레이더가 흔들리고…"
+- **Milestone:** `"함성으로 사이보그 수비벽 흔듦"` · **sfx:** `powerup` · **sprite archetype:** `crowd`
+- **Fixtures:** [`raw_genesis_response_kr_sample.json`](../examples/raw_genesis_response_kr_sample.json), [`raw_turn_response_kr_sample.json`](../examples/raw_turn_response_kr_sample.json), [`genesis_red_devils_2002_kr.json`](../examples/genesis_red_devils_2002_kr.json)
 
-### Scenario 2 (Korean): "마도 조선: 암행어사 영혼기령기"
-- **User Prompt:** `"조선 퓨전 판타지: 마도 마패를 쥔 암행어사의 한양 도성 요괴 흑선단 퇴마 수사기"`
-- **Audio Theme:** `mood: "한양 도성 음산한 마도 퇴마"`, `bpm: 108`, `scale: phrygian`, `leadInstrument: pulse_lead`
-- **Derived Stats:** `영혼 동조율 (sync_rate: 80)`, `마패 마도력 (mapae_energy: 70)`, `관아 의심도 (suspicion: 20)`, `선비 기력 (vitality: 75)`
-- **Hero:** 이단 암행어사 박문수 (칭호: 영혼 마도사 / 특성: 어사출두)
-- **Turn 1 Situation:** 핏빛 달빛 아래 관아 동헌 담장 너머로 귀면 요괴들의 음산한 기운이 솟구치며 마도 마패가 청색으로 공명.
-- **Turn 1 Sprite:** 청룡 영마의 안광 (푸른 마도 에너지와 영마의 눈 16x16 매트릭스).
-- **Turn 1 Audio Cue:** `sfx: magic`, `audioModulation: { tension: 0.70, tempoDelta: 4 }`
-- **Opening Actions:** `[ "삿갓을 깊게 눌러쓰고 기와지붕 위를 뛰어넘어 관아 밀실로 잠입한다", "허리춤의 마도 마패에 영혼력을 주입하여 청룡의 환영을 준비한다", "주막에 들러 봇짐장수로 위장하고 주모에게 관아의 비밀 통로를 묻는다" ]`
-- **Turn 1 Next Actions:** `[ "암행어사 출두를 외치며 마도 격문으로 요괴들을 일거에 제압한다", "혼란을 틈타 동헌 지하 비밀 제단으로 단숨에 잠입한다", "청룡의 영마를 타고 포위망을 뚫고 수령의 침전을 기습한다" ]`
-- **Reference Fixture:** [`examples/genesis_joseon_cyber_exorcist.json`](examples/genesis_joseon_cyber_exorcist.json)
+### Scenario 2 (Korean): "마도 조선: 암행어사 영혼기"
+- **Concept:** `"조선 퓨전 판타지: 마도 마패를 쥔 암행어사의 한양 도성 요괴 흑선단 퇴마 수사기"`
+- **Audio theme:** `mood: "한양 도성 음산한 마도 퇴마"`, `bpm: 108`, `scale: phrygian`, `leadInstrument: pulse_lead`
+- **Stats:** sync_rate 72 (min, ≤ 20) · mapae_energy 65 (min, ≤ 15) · suspicion 30 (max, ≥ 80) · vitality 70 (min, ≤ 15) · `perkStatId: mapae_energy`
+- **Turn 1 (BUILDUP):** TACTICAL · vitality · LOW — `"삿갓을 눌러쓰고 기와지붕을 넘어 관아 밀실로 잠입한다"`. Modifier +2, DC 8, d20 = 3 → total 5 → **PARTIAL** (≥ DC−4). Progress `12 × 0.6 = 7`; vitality harm `5 × 0.6 = 3` → 67; secondary (seeded) suspicion harm 3 → 33.
+- **Narration intent:** the infiltration works, but a loose roof tile alerts a patrol — partial success, rising suspicion.
+- **Later (Ch.2, turn 5, ESCALATION):** a FAIL on HIGH risk drops sync_rate to 0 → **Second Wind**: sync_rate reset to 20, next prompt carries `CRISIS: true`, and the model narrates the 마패 flaring at the last moment.
+- **Fixture:** [`genesis_joseon_cyber_exorcist.json`](../examples/genesis_joseon_cyber_exorcist.json)
 
-### Scenario 3 (English): "Monster Hunter 4 Low-Rank Hunt"
-- **User Prompt:** `"Monster Hunter 4 low-rank hunter tracking a wounded Rathian in Ancestral Steppe"`
-- **Audio Theme:** `mood: "Primal Wyvern Stalking"`, `bpm: 116`, `scale: natural_minor`, `leadInstrument: pulse_lead`
-- **Derived Stats:** `Hunter HP (hp: 100)`, `Blade Sharpness (sharpness: 85)`, `Wyvern Rage (wyvern_rage: 10)`, `Tracking Scent (paintball: 100)`
-- **Hero:** Hunter Rick (Title: Guild Blade Novice / Perk: Guts)
-- **Turn 1 Situation:** A violent gale sweeps across the jagged cliffs of Area 4. Rathian descends, toxic saliva sizzling upon the grass.
-- **Turn 1 Sprite:** Flash Stunned Wyvern Stars (16x16 matrix).
-- **Turn 1 Audio Cue:** `sfx: hit`, `audioModulation: { tension: 0.75, tempoDelta: 8 }`
-- **Opening Actions:** `[ "Hurl a paintball at the wyvern's chest to tag its scent", "Unsheathe Great Sword and begin a Level 3 overhead charge on its head", "Toss a flash bomb directly into its field of vision as it lands" ]`
-- **Turn 1 Next Actions:** `[ "Unsheathe Great Sword and execute a Lv3 charged slash on the thrashing head", "Sever the barbed tail while the wyvern is blinded", "Roll sideways and sharpen blade with a whetstone" ]`
-- **Reference Fixture:** [`examples/genesis_monster_hunter.json`](examples/genesis_monster_hunter.json)
+### Scenario 3 (English): "Low-Rank Wyvern Hunt"
+- **Concept:** `"Monster Hunter 4 low-rank hunter tracking a wounded Rathian in Ancestral Steppe"`
+- **Audio theme:** `mood: "Primal Wyvern Stalking"`, `bpm: 116`, `scale: natural_minor`, `leadInstrument: pulse_lead`
+- **Stats:** hp 80 (min, ≤ 25) · sharpness 70 (min, ≤ 15) · wyvern_rage 20 (max, ≥ 85) · paintball 60 (min, ≤ 10) · `perkStatId: hp`
+- **Turn 1 (BUILDUP):** BOLD · sharpness · HIGH — `"Unsheathe the Great Sword and charge a Level 3 slash at its head"`. Modifier +2, DC 15, d20 = 7 → total 9 → **FAIL** (< 11). Progress +0; sharpness harm `12 × 1.5 = 18` → 52; secondary wyvern_rage harm `6 × 1.5 = 9` → 29.
+- **Next chips:** TACTICAL · sharpness · LOW `"Roll aside and sharpen with a whetstone"` · CREATIVE · paintball · MEDIUM `"Hurl a paintball at its chest to tag the scent"` · BOLD · hp · MEDIUM `"Tank the tail swipe and counter with a guard slash"`
+- **Ending path:** chapter 3 reaches turn 9 at progress 82 → **Final Showdown** on hp (DC 12, perk +2). d20 = 11, modifier `floor((54−50)/10) + 2 = 2` → 13 → SUCCESS → VICTORY. Epithet: `"Rathian's Last Witness"`.
+- **Fixtures:** [`raw_genesis_response_sample.json`](../examples/raw_genesis_response_sample.json), [`raw_turn_response_sample.json`](../examples/raw_turn_response_sample.json), [`genesis_monster_hunter.json`](../examples/genesis_monster_hunter.json), [`genesis_red_devils_2002.json`](../examples/genesis_red_devils_2002.json)
+
+> [!NOTE]
+> Fixture values are authored separately and may differ in detail from the illustrative numbers above; the fixtures plus `scripts/validate_spec.py` are the checked reference.
+
+---
+
+## 10. Policy & IP Note
+
+- **Report button:** every turn has a "Report" action (Google Play Generative AI policy). Reports are stored locally and can be sent via the share sheet / email.
+- **Input blocklist:** an on-device word list filters concepts and free-text actions before adjudication.
+- **Age rating:** the IARC questionnaire declares user-generated and AI-generated content.
+- **Real names & trademarks:** examples in these docs (2002 Red Devils / 붉은악마, a captain modeled on a real player, Monster Hunter, Princess Maker) are internal illustrations only. Store listings, screenshots, and marketing must not use real person names, player likenesses, or third-party trademarks.
+- **Model license:** Gemma 4 E2B is Apache 2.0; the app's licenses screen includes the Apache-2.0 NOTICE and a link to the Gemma 4 license page.
